@@ -2351,6 +2351,56 @@
                 }
             }
         },
+        "/api/v2/capabilities": {
+            "get": {
+                "description": "需 capability.view；绑定另需该应用环境 release.view。声明不代表实例在线。",
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "CapabilitiesV2"
+                ],
+                "summary": "能力契约与已授权的应用环境绑定（只读）",
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "type": "array",
+                            "items": {
+                                "$ref": "#/definitions/gos_internal_application_capability.Entry"
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "Unauthorized",
+                        "schema": {
+                            "type": "object",
+                            "additionalProperties": {
+                                "type": "string"
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "Forbidden",
+                        "schema": {
+                            "type": "object",
+                            "additionalProperties": {
+                                "type": "string"
+                            }
+                        }
+                    },
+                    "500": {
+                        "description": "Internal Server Error",
+                        "schema": {
+                            "type": "object",
+                            "additionalProperties": {
+                                "type": "string"
+                            }
+                        }
+                    }
+                }
+            }
+        },
         "/app-release-states/summaries": {
             "get": {
                 "description": "查询App Release State Summaries列表，并按统一响应结构返回处理结果。",
@@ -10560,6 +10610,219 @@
         }
     },
     "definitions": {
+        "gos_internal_application_capability.AdapterView": {
+            "type": "object",
+            "properties": {
+                "Features": {
+                    "$ref": "#/definitions/gos_internal_domain_execution.Features"
+                },
+                "Name": {
+                    "type": "string"
+                }
+            }
+        },
+        "gos_internal_application_capability.BindingView": {
+            "type": "object",
+            "properties": {
+                "Adapter": {
+                    "type": "string"
+                },
+                "Features": {
+                    "$ref": "#/definitions/gos_internal_domain_execution.Features"
+                },
+                "Implementation": {
+                    "type": "string"
+                },
+                "Instance": {
+                    "type": "string"
+                },
+                "Target": {
+                    "$ref": "#/definitions/gos_internal_domain_delivery.Target"
+                }
+            }
+        },
+        "gos_internal_application_capability.Entry": {
+            "type": "object",
+            "properties": {
+                "Adapters": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/gos_internal_application_capability.AdapterView"
+                    }
+                },
+                "Bindings": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/gos_internal_application_capability.BindingView"
+                    }
+                },
+                "Contract": {
+                    "$ref": "#/definitions/gos_internal_domain_capability.Definition"
+                }
+            }
+        },
+        "gos_internal_domain_artifact.Kind": {
+            "type": "string",
+            "enum": [
+                "image",
+                "file"
+            ],
+            "x-enum-varnames": [
+                "Image",
+                "File"
+            ]
+        },
+        "gos_internal_domain_capability.Category": {
+            "type": "string",
+            "enum": [
+                "build",
+                "deploy",
+                "check",
+                "approval",
+                "notification"
+            ],
+            "x-enum-varnames": [
+                "Build",
+                "Deploy",
+                "Check",
+                "Approval",
+                "Notification"
+            ]
+        },
+        "gos_internal_domain_capability.Definition": {
+            "type": "object",
+            "properties": {
+                "Category": {
+                    "$ref": "#/definitions/gos_internal_domain_capability.Category"
+                },
+                "Inputs": {
+                    "$ref": "#/definitions/gos_internal_domain_capability.Schema"
+                },
+                "Outputs": {
+                    "$ref": "#/definitions/gos_internal_domain_capability.Schema"
+                },
+                "Ref": {
+                    "$ref": "#/definitions/gos_internal_domain_capability.Ref"
+                },
+                "Title": {
+                    "type": "string"
+                }
+            }
+        },
+        "gos_internal_domain_capability.Field": {
+            "type": "object",
+            "properties": {
+                "Choices": {
+                    "type": "array",
+                    "items": {
+                        "type": "string"
+                    }
+                },
+                "Key": {
+                    "type": "string"
+                },
+                "Optional": {
+                    "type": "boolean"
+                },
+                "Type": {
+                    "$ref": "#/definitions/gos_internal_domain_capability.FieldType"
+                }
+            }
+        },
+        "gos_internal_domain_capability.FieldType": {
+            "type": "string",
+            "enum": [
+                "string",
+                "bool",
+                "integer",
+                "choice"
+            ],
+            "x-enum-varnames": [
+                "Text",
+                "Boolean",
+                "Integer",
+                "Choice"
+            ]
+        },
+        "gos_internal_domain_capability.Ref": {
+            "type": "object",
+            "properties": {
+                "Key": {
+                    "type": "string"
+                },
+                "Version": {
+                    "type": "string"
+                }
+            }
+        },
+        "gos_internal_domain_capability.Schema": {
+            "type": "object",
+            "properties": {
+                "Artifacts": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/gos_internal_domain_delivery.Input"
+                    }
+                },
+                "Fields": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/gos_internal_domain_capability.Field"
+                    }
+                }
+            }
+        },
+        "gos_internal_domain_delivery.Input": {
+            "type": "object",
+            "properties": {
+                "Format": {
+                    "type": "string"
+                },
+                "Kind": {
+                    "$ref": "#/definitions/gos_internal_domain_artifact.Kind"
+                },
+                "Name": {
+                    "type": "string"
+                },
+                "Optional": {
+                    "type": "boolean"
+                },
+                "Platform": {
+                    "type": "string"
+                }
+            }
+        },
+        "gos_internal_domain_delivery.Target": {
+            "type": "object",
+            "properties": {
+                "App": {
+                    "type": "string"
+                },
+                "Environment": {
+                    "type": "string"
+                },
+                "Resource": {
+                    "type": "string"
+                }
+            }
+        },
+        "gos_internal_domain_execution.Features": {
+            "type": "object",
+            "properties": {
+                "Cancel": {
+                    "type": "boolean"
+                },
+                "Logs": {
+                    "type": "boolean"
+                },
+                "Observe": {
+                    "type": "boolean"
+                },
+                "Reconcile": {
+                    "type": "boolean"
+                }
+            }
+        },
         "gos_internal_application_usecase.OnboardingField": {
             "type": "object",
             "properties": {

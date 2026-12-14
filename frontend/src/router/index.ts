@@ -10,6 +10,7 @@ const ApplicationPipelineBindingView = () => import('../views/application/Applic
 const ProjectManagementView = () => import('../views/application/ProjectManagementView.vue')
 const PlatformParamDictView = () => import('../views/application/PlatformParamDictView.vue')
 const ArtifactCenterView = () => import('../views/artifact/ArtifactCenterView.vue')
+const CapabilityCenterView = () => import('../views/capability/CapabilityCenterView.vue')
 const ArtifactRepositoryConfigView = () => import('../views/artifact/ArtifactRepositoryConfigView.vue')
 const ArgoCDManagementView = () => import('../views/component/ArgoCDManagementView.vue')
 const ArgoCDApplicationManagementView = () => import('../views/component/ArgoCDApplicationManagementView.vue')
@@ -220,6 +221,12 @@ export const router = createRouter({
           name: 'agent-task-management',
           component: AgentTaskManagementView,
           meta: { title: '任务管理', permission: ['component.agent.view', 'component.agent.manage'] },
+        },
+        {
+          path: '/components/capabilities',
+          name: 'capability-center',
+          component: CapabilityCenterView,
+          meta: { title: '能力中心', permission: 'capability.view' },
         },
         {
           path: '/components/executor-params',

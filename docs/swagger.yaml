@@ -1,5 +1,149 @@
 basePath: /
 definitions:
+  gos_internal_application_capability.AdapterView:
+    properties:
+      Features:
+        $ref: '#/definitions/gos_internal_domain_execution.Features'
+      Name:
+        type: string
+    type: object
+  gos_internal_application_capability.BindingView:
+    properties:
+      Adapter:
+        type: string
+      Features:
+        $ref: '#/definitions/gos_internal_domain_execution.Features'
+      Implementation:
+        type: string
+      Instance:
+        type: string
+      Target:
+        $ref: '#/definitions/gos_internal_domain_delivery.Target'
+    type: object
+  gos_internal_application_capability.Entry:
+    properties:
+      Adapters:
+        items:
+          $ref: '#/definitions/gos_internal_application_capability.AdapterView'
+        type: array
+      Bindings:
+        items:
+          $ref: '#/definitions/gos_internal_application_capability.BindingView'
+        type: array
+      Contract:
+        $ref: '#/definitions/gos_internal_domain_capability.Definition'
+    type: object
+  gos_internal_domain_artifact.Kind:
+    enum:
+    - image
+    - file
+    type: string
+    x-enum-varnames:
+    - Image
+    - File
+  gos_internal_domain_capability.Category:
+    enum:
+    - build
+    - deploy
+    - check
+    - approval
+    - notification
+    type: string
+    x-enum-varnames:
+    - Build
+    - Deploy
+    - Check
+    - Approval
+    - Notification
+  gos_internal_domain_capability.Definition:
+    properties:
+      Category:
+        $ref: '#/definitions/gos_internal_domain_capability.Category'
+      Inputs:
+        $ref: '#/definitions/gos_internal_domain_capability.Schema'
+      Outputs:
+        $ref: '#/definitions/gos_internal_domain_capability.Schema'
+      Ref:
+        $ref: '#/definitions/gos_internal_domain_capability.Ref'
+      Title:
+        type: string
+    type: object
+  gos_internal_domain_capability.Field:
+    properties:
+      Choices:
+        items:
+          type: string
+        type: array
+      Key:
+        type: string
+      Optional:
+        type: boolean
+      Type:
+        $ref: '#/definitions/gos_internal_domain_capability.FieldType'
+    type: object
+  gos_internal_domain_capability.FieldType:
+    enum:
+    - string
+    - bool
+    - integer
+    - choice
+    type: string
+    x-enum-varnames:
+    - Text
+    - Boolean
+    - Integer
+    - Choice
+  gos_internal_domain_capability.Ref:
+    properties:
+      Key:
+        type: string
+      Version:
+        type: string
+    type: object
+  gos_internal_domain_capability.Schema:
+    properties:
+      Artifacts:
+        items:
+          $ref: '#/definitions/gos_internal_domain_delivery.Input'
+        type: array
+      Fields:
+        items:
+          $ref: '#/definitions/gos_internal_domain_capability.Field'
+        type: array
+    type: object
+  gos_internal_domain_delivery.Input:
+    properties:
+      Format:
+        type: string
+      Kind:
+        $ref: '#/definitions/gos_internal_domain_artifact.Kind'
+      Name:
+        type: string
+      Optional:
+        type: boolean
+      Platform:
+        type: string
+    type: object
+  gos_internal_domain_delivery.Target:
+    properties:
+      App:
+        type: string
+      Environment:
+        type: string
+      Resource:
+        type: string
+    type: object
+  gos_internal_domain_execution.Features:
+    properties:
+      Cancel:
+        type: boolean
+      Logs:
+        type: boolean
+      Observe:
+        type: boolean
+      Reconcile:
+        type: boolean
+    type: object
   gos_internal_application_usecase.OnboardingField:
     properties:
       builtin:
@@ -3077,6 +3221,39 @@ paths:
       summary: 可查询制品的已绑定应用
       tags:
       - ArtifactsV2
+  /api/v2/capabilities:
+    get:
+      description: 需 capability.view；绑定另需该应用环境 release.view。声明不代表实例在线。
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            items:
+              $ref: '#/definitions/gos_internal_application_capability.Entry'
+            type: array
+        "401":
+          description: Unauthorized
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "403":
+          description: Forbidden
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "500":
+          description: Internal Server Error
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+      summary: 能力契约与已授权的应用环境绑定（只读）
+      tags:
+      - CapabilitiesV2
   /app-release-states/summaries:
     get:
       description: 查询App Release State Summaries列表，并按统一响应结构返回处理结果。

@@ -15,6 +15,7 @@ import (
 	"syscall"
 	"time"
 
+	capability "gos/internal/application/capability"
 	"gos/internal/application/usecase"
 	"gos/internal/bootstrap"
 	argocddomain "gos/internal/domain/argocdapp"
@@ -23,6 +24,7 @@ import (
 	aiinfra "gos/internal/infrastructure/ai"
 	argocdinfra "gos/internal/infrastructure/argocd"
 	configstore "gos/internal/infrastructure/configstore"
+	adapters "gos/internal/infrastructure/execution"
 	"gos/internal/infrastructure/gitcli"
 	gitopsinfra "gos/internal/infrastructure/gitops"
 	"gos/internal/infrastructure/jenkins"
@@ -543,6 +545,15 @@ func main() {
 	}
 	artifacts := usecase.NewArtifactManager(registry, repo, authSessionManager, registry, cfg.ArtifactBindings)
 	httpapi.NewArtifactHandler(artifacts).RegisterRoutes(router)
+	directory, err := capability.NewDirectory(cfg.CapabilityBindings, map[string]capability.Adapter{
+		"jenkins": {Features: (&adapters.Jenkins{}).Features(), Contracts: []string{"build.app:v1"}},
+		"gitops":  {Features: (&adapters.GitOps{}).Features(), Contracts: []string{"deploy.image:v1"}},
+		"agent":   {Features: adapters.Agent{}.Features(), Contracts: []string{"build.app:v1", "deploy.image:v1", "deploy.jar:v1"}},
+	})
+	if err != nil {
+		log.Fatalf("invalid capability bindings: %v", err)
+	}
+	httpapi.NewCapabilityHandler(directory, authSessionManager).RegisterRoutes(router)
 	mcpHandler := httpapi.NewMCPHandler(httpapi.MCPServices{
 		TokenResolver: mcpTokenManager,
 		Release:       releaseOrderHandler,

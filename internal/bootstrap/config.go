@@ -7,22 +7,24 @@ import (
 	"os"
 	"strings"
 
+	capability "gos/internal/application/capability"
 	"gos/internal/domain/artifact"
 	metricsdomain "gos/internal/domain/observability"
 )
 
 type Config struct {
-	ArtifactBindings []artifact.Binding   `json:"artifact_bindings"`
-	Environment      string               `json:"environment"`
-	Server           ServerConfig         `json:"server"`
-	Database         DatabaseConfig       `json:"database"`
-	Jenkins          JenkinsConfig        `json:"jenkins"`
-	ArgoCD           ArgoCDConfig         `json:"argocd"`
-	GitOps           GitOpsConfig         `json:"gitops"`
-	Release          ReleaseConfig        `json:"release"`
-	Auth             AuthConfig           `json:"auth"`
-	Security         SecurityConfig       `json:"security"`
-	Metrics          metricsdomain.Config `json:"metrics"`
+	CapabilityBindings []capability.ConfiguredBinding `json:"capability_bindings"`
+	ArtifactBindings   []artifact.Binding             `json:"artifact_bindings"`
+	Environment        string                         `json:"environment"`
+	Server             ServerConfig                   `json:"server"`
+	Database           DatabaseConfig                 `json:"database"`
+	Jenkins            JenkinsConfig                  `json:"jenkins"`
+	ArgoCD             ArgoCDConfig                   `json:"argocd"`
+	GitOps             GitOpsConfig                   `json:"gitops"`
+	Release            ReleaseConfig                  `json:"release"`
+	Auth               AuthConfig                     `json:"auth"`
+	Security           SecurityConfig                 `json:"security"`
+	Metrics            metricsdomain.Config           `json:"metrics"`
 }
 
 type ServerConfig struct {

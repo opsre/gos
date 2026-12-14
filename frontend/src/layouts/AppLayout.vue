@@ -28,6 +28,7 @@ const hasPendingApprovalTasks = ref(false)
 let pendingApprovalRefreshTimer: ReturnType<typeof window.setInterval> | null = null
 
 const activeMenuKey = computed(() => {
+  if (route.path === '/components/capabilities') return ['capability-center']
   if (route.path.startsWith('/me/mcp-tokens')) {
     return ['personal-mcp-tokens']
   }
@@ -194,6 +195,7 @@ const canManageArtifactRepository = computed(() => authStore.hasPermission('arti
 const canViewArtifactCenter = computed(() => authStore.hasPermission('artifact.view'))
 const canManagePlatformParam = computed(() => authStore.hasPermission('platform_param.manage'))
 const canViewComponent = computed(() => authStore.hasPermission('component.view'))
+const canViewCapabilities = computed(() => authStore.hasPermission('capability.view'))
 const canManagePipelineParam = computed(() => authStore.hasPermission('pipeline_param.manage'))
 const canViewArgoCD = computed(
   () =>
@@ -230,6 +232,7 @@ const canManageNotification = computed(() => authStore.hasPermission('system.not
 const showApplicationMenu = computed(() => true)
 const showComponentMenu = computed(
   () =>
+    canViewCapabilities.value ||
     canViewComponent.value ||
     canManagePipeline.value ||
     canManagePipelineParam.value ||
@@ -538,6 +541,10 @@ onUnmounted(() => {
             <ClusterOutlined />
           </template>
           <template #title>组件管理</template>
+
+          <a-menu-item v-if="canViewCapabilities" key="capability-center" @click="router.push('/components/capabilities')">
+            能力中心
+          </a-menu-item>
 
           <a-sub-menu v-if="canViewComponent || canManagePipeline || canManagePipelineParam" key="jenkins-management-group">
             <template #title>Jenkins管理</template>
