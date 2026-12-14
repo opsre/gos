@@ -48,6 +48,7 @@ type Run struct {
 	Definition c.Ref
 	PlanHash   string
 	Version    int64
+	Nodes      map[string]*Progress
 }
 
 func (w Definition) index() (map[string]Node, error) {
