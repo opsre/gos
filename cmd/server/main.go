@@ -537,6 +537,12 @@ func main() {
 		releaseAutomationHandler,
 	)
 	httpapi.NewMCPTokenHandler(mcpTokenManager).RegisterRoutes(router)
+	registry := sqlrepo.NewArtifactRegistry(db, cfg.Database.Driver)
+	if err := bootstrap.InitSchema(registry); err != nil {
+		log.Fatalf("init artifact registry: %v", err)
+	}
+	artifacts := usecase.NewArtifactManager(registry, repo, authSessionManager, registry, cfg.ArtifactBindings)
+	httpapi.NewArtifactHandler(artifacts).RegisterRoutes(router)
 	mcpHandler := httpapi.NewMCPHandler(httpapi.MCPServices{
 		TokenResolver: mcpTokenManager,
 		Release:       releaseOrderHandler,

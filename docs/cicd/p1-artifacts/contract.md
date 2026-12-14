@@ -2,7 +2,7 @@
 
 [总体方案](../p0-analysis/design.md) · [开发任务](../backlog.md) · [#28](https://github.com/opsre/gos/issues/28) · [Go 领域模型](../../../internal/domain/artifact/artifact.go)
 
-制品仓库配置负责“去哪里取”，制品负责“取到什么”，来源回答“为什么信任这一份”。同样的内容允许多条来源与多处存放。下列接口是 P1-05 的契约输入，不代表已开放路由。
+制品仓库配置负责“去哪里取”，制品负责“取到什么”，来源回答“为什么信任这一份”。同样的内容允许多条来源与多处存放。[登记接口](../../../internal/interfaces/http/artifact_registration_handler.go)已接入开发分支，依赖[独立存储](storage.md)；没有绑定时拒绝写入。
 
 ## 身份与约束
 
@@ -23,6 +23,23 @@
 ## 文件定位（[P1-04](https://github.com/opsre/gos/issues/31)）
 
 [文件声明](../../../internal/domain/artifact/file.go)记录仓库 ID、相对对象键、可选对象版本、格式、大小与 SHA-256。格式统一小写，文件无需压缩。FilePin.Match 流式核对原始字节，不解压；大小为零与未知不同。完整读取后不符与读取中断是不同结果。历史定位不会因同名对象被覆盖而改变，但能否再取到原文件取决于存储保留策略。核验内容不代表来源可信。
+
+## 登记授权（[P1-05](https://github.com/opsre/gos/issues/32)）
+
+使用登录会话，应用和用户均须启用。构建上报使用应用范围 artifact.register，外部导入使用 artifact.import。平台内部 BindArtifactAttempt 绑定应用、尝试、上报主体和修订；普通客户端没有创建授权的路由，P1 用模拟生产端验证，实际调度接入在 P4。外部批次不能携带尝试 ID。MCP 未增加写工具，P5 复用同一用例。
+
+在隔离 v2 环境的服务配置顶层声明允许的逻辑仓库及路径范围，例如：
+
+```json
+{
+  "artifact_bindings": [
+    {"application_id":"shop","kind":"image","repository_id":"images","prefix":"shop"},
+    {"application_id":"shop","kind":"file","repository_id":"packages","prefix":"42"}
+  ]
+}
+```
+
+prefix 为相对目录，按完整目录段匹配；空值表示整个逻辑仓库。批次所有输出都须满足绑定，即使管理员也不能绕过绑定。此处不配置真实端点或凭据。1 MiB 以内 JSON，200 返回初始回执，400 入参或请求键无效，401 未登录，403 权限/绑定不足，404 应用不存在，409 请求或来源冲突，500 内部失败。重放复用原请求键并重新鉴权。
 
 ## 接口示例
 

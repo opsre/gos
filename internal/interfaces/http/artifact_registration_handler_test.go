@@ -1,0 +1,142 @@
+package httpapi
+
+import (
+	"context"
+	"database/sql"
+	"encoding/json"
+	"errors"
+	"net/http"
+	"net/http/httptest"
+	"strings"
+	"testing"
+
+	"github.com/gin-gonic/gin"
+	"gos/internal/application/usecase"
+	"gos/internal/domain/application"
+	"gos/internal/domain/artifact"
+	"gos/internal/domain/user"
+	"gos/internal/infrastructure/persistence/sqlrepo"
+)
+
+type artifactSession struct {
+	actor      user.User
+	permission string
+}
+
+func (s *artifactSession) ResolveUserByToken(_ context.Context, token string) (user.User, user.UserSession, error) {
+	if token != "test" {
+		return user.User{}, user.UserSession{}, errors.New("invalid token")
+	}
+	return s.actor, user.UserSession{}, nil
+}
+
+func (s *artifactSession) HasPermission(_ context.Context, u user.User, code, scope, id string) (bool, error) {
+	return u.ID == s.actor.ID && code == s.permission && scope == "application" && id == "shop", nil
+}
+func (s *artifactSession) GetByID(_ context.Context, id string) (application.Application, error) {
+	return application.Application{ID: id, Status: application.StatusActive}, nil
+}
+
+func artifactTestAPI(t *testing.T) (*gin.Engine, *artifactSession, *sqlrepo.ArtifactRegistry, *sql.DB) {
+	t.Helper()
+	db, err := sql.Open("sqlite", ":memory:")
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { _ = db.Close() })
+	db.SetMaxOpenConns(1)
+	registry := sqlrepo.NewArtifactRegistry(db, "sqlite")
+	if err := registry.InitSchema(t.Context()); err != nil {
+		t.Fatal(err)
+	}
+	s := &artifactSession{actor: user.User{ID: "bot", Status: user.StatusActive}, permission: "artifact.register"}
+	m := usecase.NewArtifactManager(registry, s, s, registry, []artifact.Binding{
+		{ApplicationID: "shop", Kind: artifact.Image, RepositoryID: "images", Prefix: "shop"},
+		{ApplicationID: "shop", Kind: artifact.File, RepositoryID: "packages", Prefix: "42"},
+	})
+	router := gin.New()
+	router.Use(authMiddleware(s))
+	NewArtifactHandler(m).RegisterRoutes(router)
+	return router, s, registry, db
+}
+
+func artifactPOST(t *testing.T, router http.Handler, app, token, key, body string, want int) string {
+	t.Helper()
+	req := httptest.NewRequest("POST", "/api/v2/apps/"+app+"/artifact-registrations", strings.NewReader(body))
+	req.Header.Set("Content-Type", "application/json")
+	if token != "" {
+		req.Header.Set("Authorization", "Bearer "+token)
+	}
+	if key != "" {
+		req.Header.Set("Idempotency-Key", key)
+	}
+	w := httptest.NewRecorder()
+	router.ServeHTTP(w, req)
+	if w.Code != want {
+		t.Fatalf("got %d, want %d: %s", w.Code, want, w.Body.String())
+	}
+	return w.Body.String()
+}
+
+func TestRegisterArtifactsHTTP(t *testing.T) {
+	router, s, r, db := artifactTestAPI(t)
+	hash := strings.Repeat("a", 64)
+	body := `{"source":{"kind":"ci","attemptId":"run42"},"outputs":[
+ {"name":"server-jar","type":"file","format":"jar","repositoryId":"packages","objectKey":"42/app.jar","sha256":"` + hash + `"},
+ {"name":"server-image","type":"image","repositoryId":"images","path":"shop/app","digest":"sha256:` + hash + `"}]}`
+	post := func(key, data string, status int) string {
+		return artifactPOST(t, router, "shop", "test", key, data, status)
+	}
+	artifactPOST(t, router, "shop", "", "key", body, 401)
+	artifactPOST(t, router, "other", "test", "key", body, 403)
+	post("key", body, 403)
+	grant := artifact.Source{Kind: artifact.CI, ID: "run42"}
+	for i := 0; i < 2; i++ {
+		if err := r.BindArtifactAttempt(t.Context(), "shop", "bot", grant); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if err := r.BindArtifactAttempt(t.Context(), "shop", "other", grant); !errors.Is(err, artifact.ErrConflict) {
+		t.Fatal(err)
+	}
+	s.actor.ID = "other"
+	post("key", body, 403)
+	s.actor.ID = "bot"
+	post("", body, 400)
+	post("key", body+"{}", 400)
+	post("key", strings.Replace(body, "shop/app", "shop-other/app", 1), 403)
+	post("key", strings.Replace(body, "images", "wrong", 1), 403)
+	post("key", strings.Replace(body, "sha256:", "md5:", 1), 400)
+	post("key", strings.Replace(body, `"source"`, `"state":"verified","source"`, 1), 400)
+	post("key", strings.Replace(body, `"source"`, `"actorId":"admin","source"`, 1), 400)
+
+	var n int
+	if err := db.QueryRow("SELECT count(*) FROM artifact_registration").Scan(&n); err != nil || n != 0 {
+		t.Fatalf("denied batch persisted: %d err=%v", n, err)
+	}
+	first := post("key", body, 200)
+	if post("key", body, 200) != first {
+		t.Fatal("changed replay")
+	}
+	var got ArtifactRegistrationResponse
+	if err := json.Unmarshal([]byte(first), &got); err != nil {
+		t.Fatal(err)
+	}
+	if len(got.Outputs) != 2 || got.ID == "" {
+		t.Fatal(first)
+	}
+	for _, name := range []string{"server-jar", "server-image"} {
+		out := got.Outputs[name]
+		if out.State != "pending" || out.ArtifactID == "" || out.OriginID == "" {
+			t.Fatal(out)
+		}
+	}
+	post("key", strings.Replace(body, "app.jar", "new.jar", 1), 409)
+	post("another-key", strings.Replace(body, "app.jar", "new.jar", 1), 409)
+	post("another-key", body, 200)
+	if err := db.QueryRow("SELECT count(*) FROM artifact_origin").Scan(&n); err != nil || n != 2 {
+		t.Fatalf("origins: %d err=%v", n, err)
+	}
+	s.permission = "artifact.import"
+	post("key", body, 403)
+}

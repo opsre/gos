@@ -338,6 +338,88 @@ definitions:
       updated_at:
         type: string
     type: object
+  internal_interfaces_http.ArtifactOutputRequest:
+    properties:
+      digest:
+        type: string
+      format:
+        type: string
+      name:
+        type: string
+      objectKey:
+        type: string
+      objectVersion:
+        type: string
+      path:
+        type: string
+      platform:
+        type: string
+      repositoryId:
+        type: string
+      sha256:
+        type: string
+      sizeBytes:
+        type: integer
+      type:
+        enum:
+        - image
+        - file
+        type: string
+      version:
+        type: string
+    required:
+    - name
+    - repositoryId
+    - type
+    type: object
+  internal_interfaces_http.ArtifactOutputResult:
+    properties:
+      artifactId:
+        type: string
+      locationId:
+        type: string
+      originId:
+        type: string
+      state:
+        type: string
+    type: object
+  internal_interfaces_http.ArtifactRegistrationRequest:
+    properties:
+      outputs:
+        items:
+          $ref: '#/definitions/internal_interfaces_http.ArtifactOutputRequest'
+        type: array
+      source:
+        $ref: '#/definitions/internal_interfaces_http.ArtifactSourceRequest'
+    required:
+    - outputs
+    - source
+    type: object
+  internal_interfaces_http.ArtifactRegistrationResponse:
+    properties:
+      id:
+        type: string
+      outputs:
+        additionalProperties:
+          $ref: '#/definitions/internal_interfaces_http.ArtifactOutputResult'
+        type: object
+    type: object
+  internal_interfaces_http.ArtifactSourceRequest:
+    properties:
+      attemptId:
+        type: string
+      batchId:
+        type: string
+      kind:
+        enum:
+        - ci
+        - external
+        type: string
+      revision:
+        type: string
+    required:
+    - kind
+    type: object
   internal_interfaces_http.BatchCreateReleaseOrderFailureResponse:
     properties:
       error:
@@ -2732,6 +2814,74 @@ paths:
       summary: 重置Bootstrap Token
       tags:
       - agents
+  /api/v2/apps/{app}/artifact-registrations:
+    post:
+      consumes:
+      - application/json
+      description: CI 使用 attemptId，外部登记使用 batchId。一次 1-100 项。重放前复核授权，缺摘要只保留声明。
+      parameters:
+      - description: 应用 ID
+        in: path
+        name: app
+        required: true
+        type: string
+      - description: 同一主体和应用内唯一的请求键
+        in: header
+        name: Idempotency-Key
+        required: true
+        type: string
+      - description: 制品来源与具名产出
+        in: body
+        name: request
+        required: true
+        schema:
+          $ref: '#/definitions/internal_interfaces_http.ArtifactRegistrationRequest'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/internal_interfaces_http.ArtifactRegistrationResponse'
+        "400":
+          description: 输入不合法
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "401":
+          description: 未登录
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "403":
+          description: 无应用、仓库或上报权限
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "404":
+          description: 应用不可见
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "409":
+          description: 请求或产出冲突
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "500":
+          description: 登记失败
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+      summary: 登记具名制品（仅登记，不触发部署）
+      tags:
+      - ArtifactsV2
   /app-release-states/summaries:
     get:
       description: 查询App Release State Summaries列表，并按统一响应结构返回处理结果。

@@ -7,20 +7,22 @@ import (
 	"os"
 	"strings"
 
+	"gos/internal/domain/artifact"
 	metricsdomain "gos/internal/domain/observability"
 )
 
 type Config struct {
-	Environment string               `json:"environment"`
-	Server      ServerConfig         `json:"server"`
-	Database    DatabaseConfig       `json:"database"`
-	Jenkins     JenkinsConfig        `json:"jenkins"`
-	ArgoCD      ArgoCDConfig         `json:"argocd"`
-	GitOps      GitOpsConfig         `json:"gitops"`
-	Release     ReleaseConfig        `json:"release"`
-	Auth        AuthConfig           `json:"auth"`
-	Security    SecurityConfig       `json:"security"`
-	Metrics     metricsdomain.Config `json:"metrics"`
+	ArtifactBindings []artifact.Binding   `json:"artifact_bindings"`
+	Environment      string               `json:"environment"`
+	Server           ServerConfig         `json:"server"`
+	Database         DatabaseConfig       `json:"database"`
+	Jenkins          JenkinsConfig        `json:"jenkins"`
+	ArgoCD           ArgoCDConfig         `json:"argocd"`
+	GitOps           GitOpsConfig         `json:"gitops"`
+	Release          ReleaseConfig        `json:"release"`
+	Auth             AuthConfig           `json:"auth"`
+	Security         SecurityConfig       `json:"security"`
+	Metrics          metricsdomain.Config `json:"metrics"`
 }
 
 type ServerConfig struct {
@@ -419,6 +421,11 @@ func applyConfigDefaults(cfg *Config) {
 
 // validateConfig 封装当前模块的业务处理逻辑。
 func validateConfig(cfg Config) error {
+	for i, binding := range cfg.ArtifactBindings {
+		if err := binding.Validate(); err != nil {
+			return fmt.Errorf("artifact_bindings[%d]: %w", i, err)
+		}
+	}
 	if err := cfg.Metrics.Validate(); err != nil {
 		return err
 	}

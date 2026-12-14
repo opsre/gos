@@ -8,6 +8,7 @@ import (
 	"log"
 	"os"
 	"path/filepath"
+	"strings"
 	"time"
 
 	mysqlDriver "github.com/go-sql-driver/mysql"
@@ -24,7 +25,13 @@ func OpenDatabase(cfg Config) (*sql.DB, error) {
 				return nil, fmt.Errorf("create sqlite directory: %w", err)
 			}
 		}
-		db, err := sql.Open("sqlite", cfg.Database.SQLitePath)
+		// SQLite enforces foreign keys per connection, including new pool members.
+		dsn := cfg.Database.SQLitePath
+		separator := "?"
+		if strings.Contains(dsn, "?") {
+			separator = "&"
+		}
+		db, err := sql.Open("sqlite", dsn+separator+"_pragma=foreign_keys(1)")
 		if err != nil {
 			return nil, err
 		}

@@ -1,0 +1,102 @@
+package usecase
+
+import (
+	"context"
+	"errors"
+	"strings"
+
+	"gos/internal/domain/application"
+	"gos/internal/domain/artifact"
+	"gos/internal/domain/user"
+)
+
+var ErrArtifactForbidden = errors.New("artifact operation denied")
+
+type ArtifactPermissions interface {
+	HasPermission(context.Context, user.User, string, string, string) (bool, error)
+}
+type ArtifactApplications interface {
+	GetByID(context.Context, string) (application.Application, error)
+}
+type ArtifactAttempts interface {
+	AllowsArtifactAttempt(context.Context, string, string, artifact.Source) (bool, error)
+}
+
+type ArtifactManager struct {
+	registry    artifact.Registry
+	apps        ArtifactApplications
+	permissions ArtifactPermissions
+	attempts    ArtifactAttempts
+	bindings    []artifact.Binding
+}
+
+func NewArtifactManager(registry artifact.Registry, apps ArtifactApplications, permissions ArtifactPermissions, attempts ArtifactAttempts, bindings []artifact.Binding) *ArtifactManager {
+	return &ArtifactManager{registry: registry, apps: apps, permissions: permissions, attempts: attempts, bindings: bindings}
+}
+
+func (m *ArtifactManager) authorize(ctx context.Context, actor user.User, appID, action string) error {
+	if actor.ID == "" || actor.Status != user.StatusActive || appID == "" || m.permissions == nil || m.apps == nil {
+		return ErrArtifactForbidden
+	}
+	allowed, err := m.permissions.HasPermission(ctx, actor, action, "application", appID)
+	if err != nil {
+		return err
+	}
+	if !allowed {
+		return ErrArtifactForbidden
+	}
+	app, err := m.apps.GetByID(ctx, appID)
+	if errors.Is(err, application.ErrNotFound) {
+		return artifact.ErrNotFound
+	}
+	if err != nil {
+		return err
+	}
+	if app.ID != appID || app.Status != application.StatusActive {
+		return ErrArtifactForbidden
+	}
+	return nil
+}
+
+func (m *ArtifactManager) Register(ctx context.Context, actor user.User, req artifact.Registration) (artifact.Receipt, error) {
+	req.ActorID = actor.ID
+	req, err := req.Normalize()
+	if err != nil {
+		return artifact.Receipt{}, err
+	}
+	action := "artifact.register"
+	if req.Source.Kind == artifact.External {
+		action = "artifact.import"
+	}
+	if err := m.authorize(ctx, actor, req.ApplicationID, action); err != nil {
+		return artifact.Receipt{}, err
+	}
+	if req.Source.Kind == artifact.CI {
+		if m.attempts == nil {
+			return artifact.Receipt{}, ErrArtifactForbidden
+		}
+		allowed, err := m.attempts.AllowsArtifactAttempt(ctx, req.ApplicationID, actor.ID, req.Source)
+		if err != nil {
+			return artifact.Receipt{}, err
+		}
+		if !allowed {
+			return artifact.Receipt{}, ErrArtifactForbidden
+		}
+	}
+	for _, o := range req.Outputs {
+		if !m.hasBinding(req.ApplicationID, o) {
+			return artifact.Receipt{}, ErrArtifactForbidden
+		}
+	}
+	return m.registry.Register(ctx, req)
+}
+
+func (m *ArtifactManager) hasBinding(app string, o artifact.Output) bool {
+	for _, b := range m.bindings {
+		if b.ApplicationID == app && b.RepositoryID == o.Location.RepositoryID && b.Kind == o.Kind &&
+			(b.Prefix == "" || strings.HasPrefix(o.Location.Path, b.Prefix+"/")) {
+			return true
+		}
+	}
+	return false
+}

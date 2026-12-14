@@ -1,0 +1,163 @@
+package httpapi
+
+import (
+	"encoding/json"
+	"errors"
+	"io"
+	"net/http"
+
+	"github.com/gin-gonic/gin"
+
+	"gos/internal/application/usecase"
+	"gos/internal/domain/artifact"
+)
+
+type ArtifactHandler struct{ manager *usecase.ArtifactManager }
+
+func NewArtifactHandler(manager *usecase.ArtifactManager) *ArtifactHandler {
+	return &ArtifactHandler{manager: manager}
+}
+
+func (h *ArtifactHandler) RegisterRoutes(router gin.IRouter) {
+	router.POST("/api/v2/apps/:app/artifact-registrations", h.Register)
+}
+
+type ArtifactRegistrationRequest struct {
+	Source  ArtifactSourceRequest   `json:"source" binding:"required"`
+	Outputs []ArtifactOutputRequest `json:"outputs" binding:"required"`
+}
+
+type ArtifactSourceRequest struct {
+	Kind      string `json:"kind" binding:"required" enums:"ci,external"`
+	AttemptID string `json:"attemptId,omitempty"`
+	BatchID   string `json:"batchId,omitempty"`
+	Revision  string `json:"revision,omitempty"`
+}
+
+type ArtifactOutputRequest struct {
+	Name          string `json:"name" binding:"required"`
+	Type          string `json:"type" binding:"required" enums:"image,file"`
+	RepositoryID  string `json:"repositoryId" binding:"required"`
+	Version       string `json:"version,omitempty"`
+	Path          string `json:"path,omitempty"`
+	Digest        string `json:"digest,omitempty"`
+	Platform      string `json:"platform,omitempty"`
+	ObjectKey     string `json:"objectKey,omitempty"`
+	ObjectVersion string `json:"objectVersion,omitempty"`
+	SHA256        string `json:"sha256,omitempty"`
+	Format        string `json:"format,omitempty"`
+	SizeBytes     *int64 `json:"sizeBytes,omitempty"`
+}
+
+type ArtifactOutputResult struct {
+	OriginID   string `json:"originId"`
+	ArtifactID string `json:"artifactId,omitempty"`
+	LocationID string `json:"locationId,omitempty"`
+	State      string `json:"state"`
+}
+type ArtifactRegistrationResponse struct {
+	ID      string                          `json:"id"`
+	Outputs map[string]ArtifactOutputResult `json:"outputs"`
+}
+
+func (o ArtifactOutputRequest) output() (artifact.Output, error) {
+	switch artifact.Kind(o.Type) {
+	case artifact.Image:
+		if o.ObjectKey != "" || o.ObjectVersion != "" || o.SHA256 != "" || o.Format != "" || o.SizeBytes != nil {
+			return artifact.Output{}, artifact.ErrInvalid
+		}
+		return (artifact.ImageDeclaration{Name: o.Name, RepositoryID: o.RepositoryID, Path: o.Path, Tag: o.Version, Digest: o.Digest, Platform: o.Platform}).Output()
+	case artifact.File:
+		if o.Path != "" || o.Digest != "" || o.Platform != "" {
+			return artifact.Output{}, artifact.ErrInvalid
+		}
+		return (artifact.FileDeclaration{Name: o.Name, RepositoryID: o.RepositoryID, ObjectKey: o.ObjectKey, ObjectVersion: o.ObjectVersion, Version: o.Version, SHA256: o.SHA256, Format: o.Format, SizeBytes: o.SizeBytes}).Output()
+	default:
+		return artifact.Output{}, artifact.ErrInvalid
+	}
+}
+
+func (req ArtifactRegistrationRequest) registration(app, key string) (artifact.Registration, error) {
+	s := req.Source
+	source := artifact.Source{Kind: artifact.SourceKind(s.Kind), Revision: s.Revision}
+	switch {
+	case source.Kind == artifact.CI && s.BatchID == "":
+		source.ID = s.AttemptID
+	case source.Kind == artifact.External && s.AttemptID == "":
+		source.ID = s.BatchID
+	default:
+		return artifact.Registration{}, artifact.ErrInvalid
+	}
+	r := artifact.Registration{ApplicationID: app, RequestKey: key, Source: source}
+	for _, item := range req.Outputs {
+		o, err := item.output()
+		if err != nil {
+			return artifact.Registration{}, err
+		}
+		r.Outputs = append(r.Outputs, o)
+	}
+	return r, nil
+}
+
+// Register godoc
+// @Summary 登记具名制品（仅登记，不触发部署）
+// @Description CI 使用 attemptId，外部登记使用 batchId。一次 1-100 项。重放前复核授权，缺摘要只保留声明。
+// @Tags ArtifactsV2
+// @Accept json
+// @Produce json
+// @Param app path string true "应用 ID"
+// @Param Idempotency-Key header string true "同一主体和应用内唯一的请求键"
+// @Param request body ArtifactRegistrationRequest true "制品来源与具名产出"
+// @Success 200 {object} ArtifactRegistrationResponse
+// @Failure 400 {object} map[string]string "输入不合法"
+// @Failure 401 {object} map[string]string "未登录"
+// @Failure 403 {object} map[string]string "无应用、仓库或上报权限"
+// @Failure 404 {object} map[string]string "应用不可见"
+// @Failure 409 {object} map[string]string "请求或产出冲突"
+// @Failure 500 {object} map[string]string "登记失败"
+// @Router /api/v2/apps/{app}/artifact-registrations [post]
+func (h *ArtifactHandler) Register(c *gin.Context) {
+	actor, ok := getCurrentUser(c)
+	if !ok {
+		c.JSON(http.StatusUnauthorized, gin.H{"error": "unauthorized"})
+		return
+	}
+	var req ArtifactRegistrationRequest
+	dec := json.NewDecoder(http.MaxBytesReader(c.Writer, c.Request.Body, 1<<20))
+	dec.DisallowUnknownFields()
+	keys := c.Request.Header.Values("Idempotency-Key")
+	if len(keys) != 1 || dec.Decode(&req) != nil || dec.Decode(new(any)) != io.EOF {
+		writeArtifactError(c, artifact.ErrInvalid)
+		return
+	}
+	input, err := req.registration(c.Param("app"), keys[0])
+	if err != nil {
+		writeArtifactError(c, err)
+		return
+	}
+	receipt, err := h.manager.Register(c.Request.Context(), actor, input)
+	if err != nil {
+		writeArtifactError(c, err)
+		return
+	}
+	resp := ArtifactRegistrationResponse{ID: receipt.ID, Outputs: make(map[string]ArtifactOutputResult, len(receipt.Results))}
+	for _, r := range receipt.Results {
+		resp.Outputs[r.Name] = ArtifactOutputResult{OriginID: r.OriginID, ArtifactID: r.ArtifactID, LocationID: r.LocationID, State: string(r.State)}
+	}
+	c.JSON(http.StatusOK, resp)
+}
+
+func writeArtifactError(c *gin.Context, err error) {
+	switch {
+	case errors.Is(err, artifact.ErrInvalid):
+		c.JSON(400, gin.H{"error": "invalid artifact input"})
+	case errors.Is(err, usecase.ErrArtifactForbidden):
+		c.JSON(403, gin.H{"error": "artifact operation denied"})
+	case errors.Is(err, artifact.ErrNotFound):
+		c.JSON(404, gin.H{"error": "not found"})
+	case errors.Is(err, artifact.ErrConflict):
+		c.JSON(409, gin.H{"error": "artifact registration conflict"})
+	default:
+		c.JSON(500, gin.H{"error": "artifact operation failed"})
+	}
+}

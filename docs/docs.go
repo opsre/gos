@@ -2003,6 +2003,108 @@ const docTemplate = `{
                 }
             }
         },
+        "/api/v2/apps/{app}/artifact-registrations": {
+            "post": {
+                "description": "CI 使用 attemptId，外部登记使用 batchId。一次 1-100 项。重放前复核授权，缺摘要只保留声明。",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "ArtifactsV2"
+                ],
+                "summary": "登记具名制品（仅登记，不触发部署）",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "应用 ID",
+                        "name": "app",
+                        "in": "path",
+                        "required": true
+                    },
+                    {
+                        "type": "string",
+                        "description": "同一主体和应用内唯一的请求键",
+                        "name": "Idempotency-Key",
+                        "in": "header",
+                        "required": true
+                    },
+                    {
+                        "description": "制品来源与具名产出",
+                        "name": "request",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/internal_interfaces_http.ArtifactRegistrationRequest"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/internal_interfaces_http.ArtifactRegistrationResponse"
+                        }
+                    },
+                    "400": {
+                        "description": "输入不合法",
+                        "schema": {
+                            "type": "object",
+                            "additionalProperties": {
+                                "type": "string"
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "未登录",
+                        "schema": {
+                            "type": "object",
+                            "additionalProperties": {
+                                "type": "string"
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "无应用、仓库或上报权限",
+                        "schema": {
+                            "type": "object",
+                            "additionalProperties": {
+                                "type": "string"
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "应用不可见",
+                        "schema": {
+                            "type": "object",
+                            "additionalProperties": {
+                                "type": "string"
+                            }
+                        }
+                    },
+                    "409": {
+                        "description": "请求或产出冲突",
+                        "schema": {
+                            "type": "object",
+                            "additionalProperties": {
+                                "type": "string"
+                            }
+                        }
+                    },
+                    "500": {
+                        "description": "登记失败",
+                        "schema": {
+                            "type": "object",
+                            "additionalProperties": {
+                                "type": "string"
+                            }
+                        }
+                    }
+                }
+            }
+        },
         "/app-release-states/summaries": {
             "get": {
                 "description": "查询App Release State Summaries列表，并按统一响应结构返回处理结果。",
@@ -10723,6 +10825,129 @@ const docTemplate = `{
                     "type": "string"
                 },
                 "updated_at": {
+                    "type": "string"
+                }
+            }
+        },
+        "internal_interfaces_http.ArtifactOutputRequest": {
+            "type": "object",
+            "required": [
+                "name",
+                "repositoryId",
+                "type"
+            ],
+            "properties": {
+                "digest": {
+                    "type": "string"
+                },
+                "format": {
+                    "type": "string"
+                },
+                "name": {
+                    "type": "string"
+                },
+                "objectKey": {
+                    "type": "string"
+                },
+                "objectVersion": {
+                    "type": "string"
+                },
+                "path": {
+                    "type": "string"
+                },
+                "platform": {
+                    "type": "string"
+                },
+                "repositoryId": {
+                    "type": "string"
+                },
+                "sha256": {
+                    "type": "string"
+                },
+                "sizeBytes": {
+                    "type": "integer"
+                },
+                "type": {
+                    "type": "string",
+                    "enum": [
+                        "image",
+                        "file"
+                    ]
+                },
+                "version": {
+                    "type": "string"
+                }
+            }
+        },
+        "internal_interfaces_http.ArtifactOutputResult": {
+            "type": "object",
+            "properties": {
+                "artifactId": {
+                    "type": "string"
+                },
+                "locationId": {
+                    "type": "string"
+                },
+                "originId": {
+                    "type": "string"
+                },
+                "state": {
+                    "type": "string"
+                }
+            }
+        },
+        "internal_interfaces_http.ArtifactRegistrationRequest": {
+            "type": "object",
+            "required": [
+                "outputs",
+                "source"
+            ],
+            "properties": {
+                "outputs": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/internal_interfaces_http.ArtifactOutputRequest"
+                    }
+                },
+                "source": {
+                    "$ref": "#/definitions/internal_interfaces_http.ArtifactSourceRequest"
+                }
+            }
+        },
+        "internal_interfaces_http.ArtifactRegistrationResponse": {
+            "type": "object",
+            "properties": {
+                "id": {
+                    "type": "string"
+                },
+                "outputs": {
+                    "type": "object",
+                    "additionalProperties": {
+                        "$ref": "#/definitions/internal_interfaces_http.ArtifactOutputResult"
+                    }
+                }
+            }
+        },
+        "internal_interfaces_http.ArtifactSourceRequest": {
+            "type": "object",
+            "required": [
+                "kind"
+            ],
+            "properties": {
+                "attemptId": {
+                    "type": "string"
+                },
+                "batchId": {
+                    "type": "string"
+                },
+                "kind": {
+                    "type": "string",
+                    "enum": [
+                        "ci",
+                        "external"
+                    ]
+                },
+                "revision": {
                     "type": "string"
                 }
             }
