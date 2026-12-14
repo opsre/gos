@@ -133,4 +133,12 @@ var artifactSchema = []string{
  expires_at BIGINT NOT NULL,
  FOREIGN KEY (check_id) REFERENCES artifact_check(id)
 )`,
+	`CREATE TABLE IF NOT EXISTS artifact_disabled (
+ application_id VARCHAR(64) NOT NULL,
+ artifact_id VARCHAR(64) NOT NULL,
+ actor_id VARCHAR(64) NOT NULL,
+ disabled_at BIGINT NOT NULL,
+ PRIMARY KEY (application_id,artifact_id),
+ FOREIGN KEY (application_id,artifact_id) REFERENCES artifact_content(application_id,id)
+)`,
 }

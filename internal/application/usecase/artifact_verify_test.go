@@ -181,3 +181,42 @@ func TestArtifactTrust(t *testing.T) {
 		t.Fatal(latest, err)
 	}
 }
+
+func TestArtifactLifecycle(t *testing.T) {
+	m, f, actor, o := newArtifactFixture(t)
+	ctx := t.Context()
+	f.allow = "artifact.view"
+	if _, err := m.EligibleOrigin(ctx, actor, "app", o.ID); !errors.Is(err, ErrArtifactForbidden) {
+		t.Fatal(err)
+	}
+	f.allow = "artifact.verify"
+	c, err := m.VerifyOrigin(ctx, actor, "app", o.ID, f, testProof{o.ID, time.Now().UTC().Add(time.Hour)})
+	if err != nil {
+		t.Fatal(err)
+	}
+	f.allow = "artifact.view"
+	if _, err := m.EligibleOrigin(ctx, actor, "app", o.ID); err != nil {
+		t.Fatal(err)
+	}
+	if err := m.Disable(ctx, actor, "app", o.ArtifactID); !errors.Is(err, ErrArtifactForbidden) {
+		t.Fatal(err)
+	}
+	f.allow = "artifact.disable"
+	for range 2 {
+		if err := m.Disable(ctx, actor, "app", o.ArtifactID); err != nil {
+			t.Fatal(err)
+		}
+	}
+	f.allow = "artifact.view"
+	if _, err := m.EligibleOrigin(ctx, actor, "app", o.ID); !errors.Is(err, ErrArtifactForbidden) {
+		t.Fatal(err)
+	}
+	historical, err := m.registry.CurrentCheck(ctx, "app", o.ID)
+	if err != nil || historical != c {
+		t.Fatal(err, historical)
+	}
+	orig, err := m.registry.GetOrigin(ctx, "app", o.ID)
+	if err != nil || orig.ArtifactID != o.ArtifactID || orig.Output.SHA256 != o.Output.SHA256 {
+		t.Fatal(orig, err)
+	}
+}

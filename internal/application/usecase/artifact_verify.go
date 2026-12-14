@@ -123,3 +123,32 @@ func (m *ArtifactManager) VerifyOrigin(ctx context.Context, actor user.User, app
 	}
 	return m.registry.AppendCheck(ctx, app, prev, check)
 }
+
+// EligibleOrigin is the artifact-side gate, not deployment authorization.
+func (m *ArtifactManager) EligibleOrigin(ctx context.Context, actor user.User, app, id string) (artifact.Origin, error) {
+	if err := m.authorize(ctx, actor, app, "artifact.view"); err != nil {
+		return artifact.Origin{}, err
+	}
+	o, err := m.registry.GetOrigin(ctx, app, id)
+	if err != nil {
+		return artifact.Origin{}, err
+	}
+	if !m.hasBinding(app, o.Output) || o.ArtifactID == "" {
+		return artifact.Origin{}, ErrArtifactForbidden
+	}
+	c, err := m.registry.CurrentCheck(ctx, app, id)
+	if err != nil {
+		return artifact.Origin{}, err
+	}
+	if !c.Allows(o, time.Now()) {
+		return artifact.Origin{}, ErrArtifactForbidden
+	}
+	disabled, err := m.registry.Disabled(ctx, app, o.ArtifactID)
+	if err != nil {
+		return artifact.Origin{}, err
+	}
+	if disabled {
+		return artifact.Origin{}, ErrArtifactForbidden
+	}
+	return o, nil
+}

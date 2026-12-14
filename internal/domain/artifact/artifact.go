@@ -140,6 +140,8 @@ type Check struct {
 
 // Registry is a trusted persistence boundary; callers must authorize before using it.
 type Registry interface {
+	Disable(ctx context.Context, appID, artifactID, actorID string) error
+	Disabled(ctx context.Context, appID, artifactID string) (bool, error)
 	Register(context.Context, Registration) (Receipt, error)
 	GetOrigin(context.Context, string, string) (Origin, error)
 	FindOutput(context.Context, OriginKey) (Origin, error)

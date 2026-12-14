@@ -373,6 +373,7 @@ func (r *UserRepository) ensureBuiltinPermissions(ctx context.Context, now time.
 		{ID: "perm-artifact-import", Code: "artifact.import", Name: "导入外部制品", Module: "artifact", Action: "import", Description: "登记待核验的外部制品"},
 		{ID: "perm-artifact-view", Code: "artifact.view", Name: "查看制品", Module: "artifact", Action: "view", Description: "查询应用制品及其来源"},
 		{ID: "perm-artifact-verify", Code: "artifact.verify", Name: "核验制品", Module: "artifact", Action: "verify", Description: "核对来源与制品内容"},
+		{ID: "perm-artifact-disable", Code: "artifact.disable", Name: "停用制品", Module: "artifact", Action: "disable", Description: "停止新部署选择，保留历史"},
 		{ID: "perm-component-view", Code: "component.view", Name: "查看组件管理", Module: "component", Action: "view", Description: "访问组件管理模块"},
 		{ID: "perm-component-argocd-view", Code: "component.argocd.view", Name: "查看ArgoCD管理", Module: "component", Action: "argocd_view", Description: "查看 ArgoCD 应用列表与详情"},
 		{ID: "perm-component-argocd-manage", Code: "component.argocd.manage", Name: "管理ArgoCD", Module: "component", Action: "argocd_manage", Description: "执行 ArgoCD 手动同步与连接检查"},

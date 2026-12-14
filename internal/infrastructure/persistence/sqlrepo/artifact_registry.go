@@ -284,3 +284,28 @@ func (r *ArtifactRegistry) ListOrigins(ctx context.Context, appID, artifactID, a
 	}
 	return out, rows.Err()
 }
+
+func (r *ArtifactRegistry) Disable(ctx context.Context, appID, id, actorID string) error {
+	if actorID == "" {
+		return artifact.ErrInvalid
+	}
+	_, err := r.Disabled(ctx, appID, id)
+	if err != nil {
+		return err
+	}
+	_, err = r.db.ExecContext(ctx, `INSERT INTO artifact_disabled (application_id,artifact_id,actor_id,disabled_at) VALUES (?,?,?,?)`, appID, id, actorID, r.now().UTC().UnixNano())
+	if err != nil && isDuplicateKeyError(r.driver, err) {
+		return nil
+	}
+	return err
+}
+
+func (r *ArtifactRegistry) Disabled(ctx context.Context, appID, id string) (bool, error) {
+	var disabled bool
+	err := r.db.QueryRowContext(ctx, `SELECT EXISTS (SELECT 1 FROM artifact_disabled d WHERE d.application_id=a.application_id AND d.artifact_id=a.id)
+ FROM artifact_content a WHERE a.application_id=? AND a.id=?`, appID, id).Scan(&disabled)
+	if errors.Is(err, sql.ErrNoRows) {
+		return false, artifact.ErrNotFound
+	}
+	return disabled, err
+}

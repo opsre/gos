@@ -89,3 +89,7 @@ GET `/api/v2/apps/{app}/artifacts/{id}/origins` 需 artifact.view。按不透明
 VerifyOrigin 只接受独立核验人，重新读取内容；CI 额外复核平台尝试授权。由平台注入 SourceVerifier，针对具体来源、定位及实测内容提供证据 ID 和有效期。无有效证据时记 untrusted；有效才记 verified。Check.Allows 必须使用当前证据和对应的来源，过期时拒绝，不能跨来源继承。验证通过只是必要条件，部署仍须现查权限、可用性和审批。禁止通过普通 API 提交可信结论。
 
 初始缺摘要的声明保持不变；补齐内容时以新尝试或新导入批次独立登记和核验，不能将今天的验证结果回填到旧声明。现阶段只接入模拟证明服务，尚不具备真实仓库与签名服务的生产准入能力。
+
+## 生命周期（[P1-12](https://github.com/opsre/gos/issues/39)）
+
+登记、外部导入、读取、核验、停用分别检查 artifact.register / import / view / verify / disable。内部 Disable 追加一次停用事实，记录首个操作者和时间，没有物理删除或级联清理入口。EligibleOrigin 检查当前绑定、具体来源核验、证据有效期与内容停用状态，停用不改变历史查询结果。P2 仍须校验部署权限和审批，执行前重新核对。核验和停用暂不提供对外写路由。

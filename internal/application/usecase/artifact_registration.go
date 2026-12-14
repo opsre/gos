@@ -149,3 +149,10 @@ func (m *ArtifactManager) Origins(ctx context.Context, actor user.User, appID, i
 	}
 	return items, "", nil
 }
+
+func (m *ArtifactManager) Disable(ctx context.Context, actor user.User, appID, id string) error {
+	if err := m.authorize(ctx, actor, appID, "artifact.disable"); err != nil {
+		return err
+	}
+	return m.registry.Disable(ctx, appID, id, actor.ID)
+}
