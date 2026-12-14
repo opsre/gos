@@ -40,6 +40,20 @@ func (s *WorkflowStore) InitSchema(ctx context.Context) error {
  attempt_id VARCHAR(128) NOT NULL UNIQUE,
  PRIMARY KEY(application_id,environment_id,resource_id)
  )`,
+		`CREATE TABLE IF NOT EXISTS workflow_run (
+ application_id VARCHAR(64) NOT NULL,
+ run_id VARCHAR(128) NOT NULL,
+ actor_id VARCHAR(128) NOT NULL,
+ request_key VARCHAR(128) NOT NULL,
+ order_id VARCHAR(128) NOT NULL,
+ plan_hash CHAR(64) NOT NULL,
+ version BIGINT NOT NULL,
+ record_hash CHAR(64) NOT NULL,
+ record_json MEDIUMTEXT NOT NULL,
+ PRIMARY KEY(application_id,run_id),
+ UNIQUE(application_id,actor_id,request_key),
+ FOREIGN KEY(application_id,plan_hash) REFERENCES workflow_version(application_id,plan_hash)
+ )`,
 	} {
 		if _, err := s.db.ExecContext(ctx, ddl+suffix); err != nil {
 			return err
