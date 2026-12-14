@@ -41,16 +41,17 @@ type Progress struct {
 }
 
 type Attempt struct {
-	ID          string
-	Inputs      Inputs
-	Observation e.Observation
-	Outputs     Inputs
-	Retryable   bool
-	Events      map[string]string
-	StartedAt   int64
-	TimedOutAt  int64
-	Lease       Lease
-	Reviews     []ReviewRecord
+	ID            string
+	Inputs        Inputs
+	Observation   e.Observation
+	Outputs       Inputs
+	Retryable     bool
+	AdmissionHash string
+	Events        map[string]string
+	StartedAt     int64
+	TimedOutAt    int64
+	Lease         Lease
+	Reviews       []ReviewRecord
 }
 
 func (n *Progress) Current() *Attempt {
