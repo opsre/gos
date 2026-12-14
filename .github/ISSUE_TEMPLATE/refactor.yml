@@ -16,7 +16,7 @@ body:
     id: field2
     attributes:
       label: 设计、数据与接口
-      description: 描述兼容策略、权限、迁移、回退和待确认事项。
+      description: 描述保留及废弃行为、权限、数据保护、回退和待确认事项。v2 不强制兼容 v1。
     validations:
       required: true
   - type: textarea
