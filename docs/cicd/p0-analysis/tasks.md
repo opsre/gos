@@ -14,7 +14,7 @@
 | [P0-06 · #20](https://github.com/opsre/gos/issues/20) | 参数体系分析 | P0-01、P0-02 | [参数来源、优先级与 v2 归属表](parameters.md) |
 | [P0-07 · #21](https://github.com/opsre/gos/issues/21) | 数据库分析 | P0-01、P0-03 | [ER 图、历史数据风险与只读盘点清单](database.md) |
 | [P0-08 · #22](https://github.com/opsre/gos/issues/22) | 公共能力分析 | P0-02、P0-03 | [公共能力矩阵与门禁清单](gates.md) |
-| [P0-09 · #23](https://github.com/opsre/gos/issues/23) | 回归测试基线 | P0-01 至 P0-08 | 业务场景测试集与保留、纠正、废弃清单 |
+| [P0-09 · #23](https://github.com/opsre/gos/issues/23) | 回归测试基线 | P0-01 至 P0-08 | [业务场景测试集与保留、纠正、废弃清单](regression.md) |
 | [P0-10 · #24](https://github.com/opsre/gos/issues/24) | 最终重构方案评审 | P0-09 | 总体技术设计、替换与恢复方案及评审记录 |
 
 阶段出口：能从发布请求追踪到每次外部调用、制品读写及终态；覆盖现状架构图、发布时序、数据库关系与耦合清单。按测试、静态证据、未验证三类标注结论，提交保留、重构、新增、废弃及数据保护与单引擎切换计划。负责人确认后再启动 P1。
