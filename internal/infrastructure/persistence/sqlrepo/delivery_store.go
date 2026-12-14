@@ -69,6 +69,16 @@ func (r *DeliveryStore) InitSchema(ctx context.Context) error {
  FOREIGN KEY(application_id,origin_id) REFERENCES artifact_origin(application_id,id),
  FOREIGN KEY(application_id,artifact_id,location_id) REFERENCES artifact_location(application_id,artifact_id,id)
  )`,
+		`CREATE TABLE IF NOT EXISTS delivery_notice (
+ application_id VARCHAR(64) NOT NULL,
+ order_id VARCHAR(64) NOT NULL,
+ event_id VARCHAR(128) NOT NULL,
+ channel_id VARCHAR(128) NOT NULL,
+ result VARCHAR(32) NOT NULL,
+ updated_at BIGINT NOT NULL,
+ PRIMARY KEY(application_id,event_id,channel_id),
+ FOREIGN KEY(application_id,order_id) REFERENCES delivery_order(application_id,id)
+ )`,
 		`CREATE TABLE IF NOT EXISTS delivery_target (
  application_id VARCHAR(64) NOT NULL,
  environment_id VARCHAR(128) NOT NULL,
