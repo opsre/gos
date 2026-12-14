@@ -8,7 +8,7 @@
 | --- | --- | --- | --- |
 | [P0-01 · #15](https://github.com/opsre/gos/issues/15) | 现有制品体系分析 | 无 | [制品链路基线与 Go 回归测试](artifact-baseline.md) |
 | [P0-02 · #16](https://github.com/opsre/gos/issues/16) | 发布流程分析 | P0-01 | [发布场景矩阵与时序图](release-flow.md) |
-| [P0-03 · #17](https://github.com/opsre/gos/issues/17) | 调度引擎分析 | P0-02 | 调度状态图、入口与并发控制清单 |
+| [P0-03 · #17](https://github.com/opsre/gos/issues/17) | 调度引擎分析 | P0-02 | [调度状态图、入口与并发控制清单](scheduling.md) |
 | [P0-04 · #18](https://github.com/opsre/gos/issues/18) | Jenkins 耦合分析 | P0-02 | Jenkins 依赖矩阵及模拟调用清单 |
 | [P0-05 · #19](https://github.com/opsre/gos/issues/19) | ArgoCD 与 GitOps 耦合分析 | P0-02 | 部署时序图和 GitOps/ArgoCD 边界清单 |
 | [P0-06 · #20](https://github.com/opsre/gos/issues/20) | 参数体系分析 | P0-01、P0-02 | 参数来源、优先级与 v2 归属表 |
