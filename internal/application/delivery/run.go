@@ -5,6 +5,7 @@ import (
 	"errors"
 	"slices"
 
+	"gos/internal/domain/artifact"
 	d "gos/internal/domain/delivery"
 	"gos/internal/domain/user"
 )
@@ -89,12 +90,28 @@ func (s Service) Prepare(ctx context.Context, u user.User, app, id string) (d.Or
 	if err != nil {
 		return d.Order{}, err
 	}
-	if err := s.checkPrior(ctx, u, o); err != nil {
+	if err := s.checkSources(ctx, u, o); err != nil {
 		return d.Order{}, err
 	}
 	o.Deployment = newID("deployment")
 	o.Fingerprint = o.Snapshot.Fingerprint(o.ID)
 	return s.save(ctx, o, d.Pending)
+}
+
+func (s Service) checkSources(ctx context.Context, u user.User, o d.Order) error {
+	for _, pin := range o.Snapshot.Pins {
+		if pin.Source.Kind == artifact.External {
+			continue
+		}
+		ok, err := s.Store.Produced(ctx, o.Request.Target.App, pin)
+		if err != nil {
+			return err
+		}
+		if !ok {
+			return ErrBuild
+		}
+	}
+	return s.checkPrior(ctx, u, o)
 }
 
 func (s Service) Approve(ctx context.Context, u user.User, app, id, fingerprint string) (d.Order, error) {
@@ -153,7 +170,7 @@ func (s Service) Execute(ctx context.Context, u user.User, app, id string) (d.Or
 	if o.Fingerprint == "" || o.Snapshot.Fingerprint(id) != o.Fingerprint || snap.Fingerprint(id) != o.Fingerprint {
 		return s.invalidate(ctx, o)
 	}
-	if err := s.checkPrior(ctx, u, o); err != nil {
+	if err := s.checkSources(ctx, u, o); err != nil {
 		return d.Order{}, err
 	}
 	o, err = s.save(ctx, o, d.Submitting)

@@ -35,6 +35,17 @@ func (r *DeliveryStore) Save(ctx context.Context, o d.Order) (d.Order, error) {
 	if changed != 1 {
 		return d.Order{}, d.ErrConflict
 	}
+	// A producer can register before its final outcome is known. Only a
+	// confirmed successful CI may certify its declared names for later CD.
+	if o.State == d.Built {
+		for _, name := range o.Request.Outputs {
+			_, err := tx.ExecContext(ctx, `INSERT INTO delivery_build_output(application_id,attempt_id,revision,output_name,order_id)
+ VALUES(?,?,?,?,?)`, app, o.Attempt, o.Request.Revision, name, o.ID)
+			if err != nil {
+				return d.Order{}, err
+			}
+		}
+	}
 	if o.State == d.Pending {
 		if len(o.Snapshot.Pins) == 0 || o.Deployment == "" || o.Fingerprint != o.Snapshot.Fingerprint(o.ID) {
 			return d.Order{}, d.ErrInvalid
@@ -56,4 +67,11 @@ func (r *DeliveryStore) Save(ctx context.Context, o d.Order) (d.Order, error) {
 		return d.Order{}, err
 	}
 	return o, nil
+}
+
+func (r *DeliveryStore) Produced(ctx context.Context, app string, p d.Pin) (bool, error) {
+	var ok bool
+	err := r.db.QueryRowContext(ctx, `SELECT EXISTS(SELECT 1 FROM delivery_build_output
+ WHERE application_id=? AND attempt_id=? AND revision=? AND output_name=?)`, app, p.Source.ID, p.Source.Revision, p.Output).Scan(&ok)
+	return ok, err
 }

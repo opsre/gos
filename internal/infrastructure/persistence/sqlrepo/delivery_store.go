@@ -45,6 +45,15 @@ func (r *DeliveryStore) InitSchema(ctx context.Context) error {
  UNIQUE(application_id,owner_id,request_key),
  UNIQUE(application_id,id)
  )`,
+		`CREATE TABLE IF NOT EXISTS delivery_build_output (
+ application_id VARCHAR(64) NOT NULL,
+ attempt_id VARCHAR(128) NOT NULL,
+ revision VARCHAR(128) NOT NULL,
+ output_name VARCHAR(128) NOT NULL,
+ order_id VARCHAR(64) NOT NULL,
+ PRIMARY KEY(application_id,attempt_id,output_name),
+ FOREIGN KEY(application_id,order_id) REFERENCES delivery_order(application_id,id)
+ )`,
 		`CREATE TABLE IF NOT EXISTS delivery_input (
  application_id VARCHAR(64) NOT NULL,
  order_id VARCHAR(64) NOT NULL,

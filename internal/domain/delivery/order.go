@@ -70,6 +70,7 @@ type Store interface {
 	Create(context.Context, Order) (Order, error)
 	Get(ctx context.Context, app, id string) (Order, error)
 	Save(context.Context, Order) (Order, error)
+	Produced(ctx context.Context, app string, p Pin) (bool, error)
 	History(ctx context.Context, t Target, before int64, limit int) ([]Deployment, error)
 	Environment(ctx context.Context, t Target) (Environment, error)
 }
