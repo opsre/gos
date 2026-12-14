@@ -96,7 +96,9 @@ func (j *Jenkins) get(ctx context.Context, path string, out any) error {
 	}
 	return nil
 }
-func (j *Jenkins) Features() e.Features { return e.Features{Observe: true, Reconcile: true} }
+func (j *Jenkins) Features() e.Features {
+	return e.Features{Observe: true, Reconcile: true, Logs: true}
+}
 func (j *Jenkins) Reconcile(ctx context.Context, r e.Reference) (e.Observation, error) {
 	return j.Observe(ctx, r)
 }
