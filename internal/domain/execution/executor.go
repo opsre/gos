@@ -34,13 +34,14 @@ type Reference struct {
 	BindingRevision string
 	ID              string
 	Revision        string
+	Operation       string
 }
 
 func (r Request) Reference(id, revision string) Reference {
-	return Reference{r.Attempt, r.Binding.Revision(), id, revision}
+	return Reference{r.Attempt, r.Binding.Revision(), id, revision, r.Binding.Implementation.Operation}
 }
 func (r Reference) Matches(req Request) bool {
-	return d.ValidID(r.Attempt) && r.Attempt == req.Attempt && r.BindingRevision == req.Binding.Revision() && d.ValidID(r.ID) && (r.Revision == "" || d.ValidID(r.Revision))
+	return d.ValidID(r.Attempt) && r.Attempt == req.Attempt && r.Operation == req.Binding.Implementation.Operation && r.BindingRevision == req.Binding.Revision() && d.ValidID(r.ID) && (r.Revision == "" || d.ValidID(r.Revision))
 }
 
 type Outcome string
