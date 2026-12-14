@@ -10,7 +10,7 @@
 | [P0-02 · #16](https://github.com/opsre/gos/issues/16) | 发布流程分析 | P0-01 | [发布场景矩阵与时序图](release-flow.md) |
 | [P0-03 · #17](https://github.com/opsre/gos/issues/17) | 调度引擎分析 | P0-02 | [调度状态图、入口与并发控制清单](scheduling.md) |
 | [P0-04 · #18](https://github.com/opsre/gos/issues/18) | Jenkins 耦合分析 | P0-02 | [Jenkins 依赖矩阵及模拟调用清单](jenkins.md) |
-| [P0-05 · #19](https://github.com/opsre/gos/issues/19) | ArgoCD 与 GitOps 耦合分析 | P0-02 | 部署时序图和 GitOps/ArgoCD 边界清单 |
+| [P0-05 · #19](https://github.com/opsre/gos/issues/19) | ArgoCD 与 GitOps 耦合分析 | P0-02 | [部署时序图和 GitOps/ArgoCD 边界清单](argocd-gitops.md) |
 | [P0-06 · #20](https://github.com/opsre/gos/issues/20) | 参数体系分析 | P0-01、P0-02 | 参数来源、优先级与 v2 归属表 |
 | [P0-07 · #21](https://github.com/opsre/gos/issues/21) | 数据库分析 | P0-01、P0-03 | ER 图、历史数据风险与只读盘点清单 |
 | [P0-08 · #22](https://github.com/opsre/gos/issues/22) | 公共能力分析 | P0-02、P0-03 | 公共能力矩阵与门禁清单 |
