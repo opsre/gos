@@ -34,6 +34,7 @@ func (s Phase) InFlight() bool { return s == Submitting || s == Active || s == R
 
 type Progress struct {
 	Phase    Phase
+	Decision *Decision
 	Attempts []Attempt
 }
 

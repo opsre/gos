@@ -84,6 +84,13 @@ func (n Node) parents(nodes map[string]Node, bindings map[string]c.Binding) ([]s
 			return nil, ErrInvalid
 		}
 	}
+	if cond := n.When; cond != nil {
+		f, ok := field(bindings[cond.From].Definition.Outputs, cond.Output)
+		if !ok || f.Optional || (c.Schema{Fields: []c.Field{f}}).ValidateValues(map[string]string{cond.Output: cond.Equals}, nil) != nil {
+			return nil, ErrInvalid
+		}
+		deps[cond.From] = true
+	}
 	var ids []string
 	for id := range deps {
 		ids = append(ids, id)

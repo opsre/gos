@@ -28,7 +28,7 @@ func (p Plan) Advance(r *Run) error {
 			}
 		}
 		if ready {
-			n.Phase = Ready
+			n.Phase = p.nodes[id].evaluate(r)
 		}
 	}
 	return nil

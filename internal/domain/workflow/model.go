@@ -30,6 +30,7 @@ type Node struct {
 	Failure    FailurePolicy
 	After      []string
 	Wires      []Wire
+	When       *Condition
 }
 
 // Start identifies one trigger, independent of the version it will execute.
