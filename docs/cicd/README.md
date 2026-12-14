@@ -4,7 +4,7 @@
 
 - [架构决策](architecture.md)：CI 生产制品、CD 消费制品，平台负责调度，执行器负责工具对接。
 - [路线图与 A1–A7 验收](roadmap.md)：阶段出口、切换和恢复约束。
-- [P0 任务与依赖](p0-analysis/tasks.md) · [P1–P5 任务规划](backlog.md) · [P1 制品契约](p1-artifacts/contract.md) · [P1 验收](p1-artifacts/acceptance.md) · [P2 验收](p2-delivery/acceptance.md) · [任务模板](task-template.md)
+- [P0 任务与依赖](p0-analysis/tasks.md) · [P1–P5 任务规划](backlog.md) · [P1 制品契约](p1-artifacts/contract.md) · [P1 验收](p1-artifacts/acceptance.md) · [P2 验收](p2-delivery/acceptance.md) · [P3 验收](p3-capabilities/acceptance.md) · [任务模板](task-template.md)
 - [GitHub 里程碑](https://github.com/opsre/gos/milestones)：以对应 Issue 的开关状态、验收项和评论为准；文档记录范围、决策与证据，不另维护进度百分比。
 
 ## 开发节奏
