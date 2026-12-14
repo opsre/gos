@@ -73,6 +73,7 @@ func TestArtifactRegistry(t *testing.T) {
 			t.Run("competing-declarations", func(t *testing.T) { testCompetingDeclarations(t, r) })
 			t.Run("source-isolation", func(t *testing.T) { testRegistrySources(t, r, got) })
 			t.Run("moving-tag", func(t *testing.T) { testMovingTag(t, r) })
+			t.Run("replaced-object", func(t *testing.T) { testReplacedObject(t, r) })
 		})
 	}
 }
@@ -247,6 +248,33 @@ func testCompetingDeclarations(t *testing.T, r *ArtifactRegistry) {
 				t.Fatalf("table %s: count=%d, err=%v", table, count, err)
 			}
 		}
+	}
+}
+
+func testReplacedObject(t *testing.T, r *ArtifactRegistry) {
+	req := testRegistration()
+	req.ApplicationID = "files"
+	req.Outputs = req.Outputs[1:]
+	size := int64(0)
+	req.Outputs[0].SizeBytes = &size
+	req.Outputs[0].Location.ObjectVersion = "first"
+	old := registerArtifacts(t, r, req).Results[0]
+	req.RequestKey = "r2"
+	req.Source.ID = "next-attempt"
+	req.Outputs[0].SHA256 = strings.Repeat("b", 64)
+	req.Outputs[0].Location.ObjectVersion = "second"
+	req.Outputs[0].SizeBytes = nil
+	current := registerArtifacts(t, r, req).Results[0]
+	if old.ArtifactID == current.ArtifactID || old.LocationID == current.LocationID {
+		t.Fatal("reused replaced object")
+	}
+	orig, err := r.GetOrigin(t.Context(), req.ApplicationID, old.OriginID)
+	if err != nil {
+		t.Fatal(err)
+	}
+	pin, err := orig.Output.FilePin()
+	if err != nil || pin.Location.ObjectVersion != "first" || pin.SHA256 != strings.Repeat("a", 64) || pin.SizeBytes == nil || *pin.SizeBytes != 0 {
+		t.Fatalf("old file pin=%+v err=%v", pin, err)
 	}
 }
 

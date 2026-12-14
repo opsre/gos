@@ -72,18 +72,8 @@ func (o *Output) normalize() error {
 	case Image:
 		return o.validateImage()
 	case File:
-		if o.Platform != "" || !validID(o.Format, 32) || !cleanText(l.ObjectVersion, 256) {
-			return fmt.Errorf("invalid file attributes")
-		}
-		if o.SizeBytes != nil {
-			size := *o.SizeBytes
-			if size < 0 {
-				return fmt.Errorf("negative file size")
-			}
-			o.SizeBytes = &size
-		}
+		return o.normalizeFile()
 	default:
 		return fmt.Errorf("unsupported type")
 	}
-	return nil
 }

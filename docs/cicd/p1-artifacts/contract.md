@@ -20,6 +20,10 @@
 
 [镜像声明](../../../internal/domain/artifact/image.go)使用已配置的仓库 ID 和小写相对路径，不能内嵌主机凭据、标签或摘要。digest 为 sha256: 后接 64 位十六进制，可另带标签及 os/arch[/variant]。核验时按仓库 ID 和 path@sha256:… 读取；标签漂移后通过原来源 ID 获取的引用不变。只有标签的声明可以留待补证，但不能解析为固定引用。定位成功不等于已经查验远端或获准部署。
 
+## 文件定位（[P1-04](https://github.com/opsre/gos/issues/31)）
+
+[文件声明](../../../internal/domain/artifact/file.go)记录仓库 ID、相对对象键、可选对象版本、格式、大小与 SHA-256。格式统一小写，文件无需压缩。FilePin.Match 流式核对原始字节，不解压；大小为零与未知不同。完整读取后不符与读取中断是不同结果。历史定位不会因同名对象被覆盖而改变，但能否再取到原文件取决于存储保留策略。核验内容不代表来源可信。
+
 ## 接口示例
 
 POST `/api/v2/apps/shop/artifact-registrations`，请求头 `Idempotency-Key: req-42`。[CI 双产出示例](../p0-analysis/design.md)中镜像 digest 带 sha256: 前缀，文件 sha256 不带。响应以名称索引：
