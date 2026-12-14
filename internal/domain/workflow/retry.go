@@ -14,7 +14,7 @@ func (p Plan) ObserveFailure(r *Run, id string, queried e.Reference, next e.Obse
 	}
 	n := r.Nodes[id]
 	n.Current().Retryable = retryable
-	if retryable && len(n.Attempts) <= p.nodes[id].Failure.Retries {
+	if !r.CancelRequested && retryable && len(n.Attempts) <= p.nodes[id].Failure.Retries {
 		n.Phase = Ready
 	}
 	return nil

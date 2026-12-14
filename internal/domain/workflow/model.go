@@ -44,12 +44,13 @@ func (s Start) Valid() bool {
 }
 
 type Run struct {
-	Start      Start
-	ID         string
-	Definition c.Ref
-	PlanHash   string
-	Version    int64
-	Nodes      map[string]*Progress
+	Start           Start
+	ID              string
+	Definition      c.Ref
+	PlanHash        string
+	Version         int64
+	Nodes           map[string]*Progress
+	CancelRequested bool
 }
 
 func (w Definition) index() (map[string]Node, error) {
