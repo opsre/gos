@@ -16,7 +16,16 @@ func (s Service) prior(ctx context.Context, u user.User, req d.Request) (d.Order
 	if o.State != d.Succeeded || o.Deployment == "" || len(o.Snapshot.Pins) == 0 || o.Fingerprint != o.Snapshot.Fingerprint(o.ID) {
 		return d.Order{}, d.ErrInvalid
 	}
-	if req.Mode != d.Promote || o.Request.Target.Environment == req.Target.Environment {
+	switch req.Mode {
+	case d.Rollback:
+		if o.Request.Target != req.Target {
+			return d.Order{}, d.ErrInvalid
+		}
+	case d.Promote:
+		if o.Request.Target.Environment == req.Target.Environment {
+			return d.Order{}, d.ErrInvalid
+		}
+	default:
 		return d.Order{}, d.ErrInvalid
 	}
 	return o, nil

@@ -81,7 +81,7 @@ func (s Service) Prepare(ctx context.Context, u user.User, app, id string) (d.Or
 			return d.Order{}, err
 		}
 	case req.Mode == d.DeployOnly && o.State == d.Created:
-	case req.Mode == d.Promote && o.State == d.Created:
+	case (req.Mode == d.Promote || req.Mode == d.Rollback) && o.State == d.Created:
 	default:
 		return d.Order{}, d.ErrConflict
 	}

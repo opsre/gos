@@ -12,6 +12,7 @@ const (
 	BuildOnly  Mode = "build_only"
 	DeployOnly Mode = "deploy_only"
 	Promote    Mode = "promote"
+	Rollback   Mode = "rollback"
 )
 
 type State string
@@ -53,6 +54,13 @@ type Order struct {
 	Approver    string
 	CreatedAt   time.Time
 	UpdatedAt   time.Time
+}
+
+func (o Order) RollbackNotice() string {
+	if o.Request.Mode != Rollback {
+		return ""
+	}
+	return "仅重新部署历史制品；使用本次明确选择的配置，不自动恢复原配置、数据库或外部状态。"
 }
 
 // Store returns detached records. Create is idempotent per app, owner and
