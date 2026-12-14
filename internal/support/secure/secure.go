@@ -15,18 +15,18 @@ import (
 const encryptedPrefix = "enc:v1:"
 
 var (
-	defaultPassphrase = "gos-local-dev-encryption-key"
-	keyMu             sync.RWMutex
-	activeKey         = deriveKey(defaultPassphrase)
+	keyMu     sync.RWMutex
+	activeKey []byte
 )
 
-// SetSecretKey 封装当前模块的业务处理逻辑。
+// SetSecretKey 设置显式提供的密钥，空值清除密钥，不回退到共享口令。
 func SetSecretKey(passphrase string) {
 	keyMu.Lock()
 	defer keyMu.Unlock()
 	value := strings.TrimSpace(passphrase)
 	if value == "" {
-		value = defaultPassphrase
+		activeKey = nil
+		return
 	}
 	activeKey = deriveKey(value)
 }
@@ -40,7 +40,7 @@ func EncryptString(value string) (string, error) {
 	if strings.HasPrefix(plain, encryptedPrefix) {
 		return plain, nil
 	}
-	block, err := aes.NewCipher(currentKey())
+	block, err := newCipher()
 	if err != nil {
 		return "", err
 	}
@@ -70,7 +70,7 @@ func DecryptString(value string) (string, error) {
 	if err != nil {
 		return "", fmt.Errorf("decode encrypted value: %w", err)
 	}
-	block, err := aes.NewCipher(currentKey())
+	block, err := newCipher()
 	if err != nil {
 		return "", err
 	}
@@ -110,11 +110,11 @@ func deriveKey(passphrase string) []byte {
 	return key
 }
 
-// currentKey 封装当前模块的业务处理逻辑。
-func currentKey() []byte {
+func newCipher() (cipher.Block, error) {
 	keyMu.RLock()
 	defer keyMu.RUnlock()
-	key := make([]byte, len(activeKey))
-	copy(key, activeKey)
-	return key
+	if len(activeKey) == 0 {
+		return nil, fmt.Errorf("encryption key is not configured")
+	}
+	return aes.NewCipher(activeKey)
 }

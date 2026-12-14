@@ -357,6 +357,13 @@ export const router = createRouter({
 })
 
 router.beforeEach(async (to) => {
+  // 旧演示链接只清理地址，不读取凭据或自动发起登录。
+  if (to.name === 'login' && ('username' in to.query || 'password' in to.query)) {
+    const query = { ...to.query }
+    delete query.username
+    delete query.password
+    return { path: to.path, query, hash: to.hash, replace: true }
+  }
   const authStore = useAuthStore()
   const token = String(authStore.accessToken || '').trim()
   const isPublic = Boolean(to.meta.public)

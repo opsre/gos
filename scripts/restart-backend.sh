@@ -6,7 +6,7 @@ SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 ROOT_DIR="$(cd "${SCRIPT_DIR}/.." && pwd)"
 
 MODE="local"
-CONFIG="configs/config.local.json"
+CONFIG="configs/config.local.private.json"
 PID_FILE="runtime/backend.pid"
 LOG_FILE="logs/backend.log"
 BINARY_FILE="runtime/gos-server"
@@ -27,7 +27,7 @@ Usage: scripts/restart-backend.sh [options]
 
 Options:
   --mode local                 Compatibility option; only non-container local startup is supported. Default: local
-  --config PATH                Config file for local mode. Default: configs/config.local.json
+  --config PATH                Config file for local mode. Default: configs/config.local.private.json
   --health-url URL             Health endpoint to wait for. Default: http://127.0.0.1:8081/healthz
   --pid-file PATH              PID file for local mode. Default: runtime/backend.pid
   --log-file PATH              Log file for local mode. Default: logs/backend.log

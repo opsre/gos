@@ -1,19 +1,25 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { readFileSync, statSync } from 'node:fs'
+import { execFileSync } from 'node:child_process'
 
 const scriptPath = new URL('../scripts/restart-backend.sh', import.meta.url)
 const restartScript = readFileSync(scriptPath, 'utf8')
 
 test('backend restart script is executable and defaults to local Go server restart', () => {
-  const mode = statSync(scriptPath).mode
-
-  assert.equal((mode & 0o111) !== 0, true, 'restart script should be executable')
+  if (process.platform === 'win32') {
+    const entry = execFileSync('git', ['ls-files', '--stage', '--', 'scripts/restart-backend.sh'], {
+      cwd: new URL('../', import.meta.url), encoding: 'utf8',
+    })
+    assert.match(entry, /^100755 /, 'Git should preserve the executable bit on checkout')
+  } else {
+    assert.ok(statSync(scriptPath).mode & 0o111, 'restart script should be executable')
+  }
   assert.match(restartScript, /MODE="local"/, 'local mode should be the default')
   assert.match(restartScript, /BINARY_FILE="runtime\/gos-server"/, 'local mode should use a stable runtime binary path')
   assert.match(restartScript, /go build -o "\$\{BINARY_FILE\}" \.\/cmd\/server/, 'local mode should build the backend binary before starting')
   assert.match(restartScript, /nohup "\$\{BINARY_FILE\}" -config "\$\{CONFIG\}"/, 'local mode should run the built backend with the selected config')
-  assert.match(restartScript, /configs\/config\.local\.json/, 'local mode should use the local config by default')
+  assert.match(restartScript, /CONFIG="configs\/config\.local\.private\.json"/, 'local mode should use the private config by default')
   assert.match(restartScript, /runtime\/backend\.pid/, 'local mode should persist the backend pid')
   assert.match(restartScript, /logs\/backend\.log/, 'local mode should write backend logs')
 })

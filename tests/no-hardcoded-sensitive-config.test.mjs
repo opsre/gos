@@ -19,8 +19,9 @@ const blockedLiterals = [
 ]
 
 function gitGrepLiteral(literal) {
-  return spawnSync('git', ['grep', '-n', '-I', '-F', '-e', literal, '--', '.'], {
+  return spawnSync('git', ['grep', '-l', '-I', '-F', '-e', literal, '--', '.'], {
     encoding: 'utf8',
+    cwd: new URL('../', import.meta.url),
   })
 }
 
@@ -33,7 +34,7 @@ test('tracked files do not contain known leaked credentials or infrastructure ad
       hits.push(result.stdout.trim())
       continue
     }
-    assert.equal(result.status, 1, result.stderr || `git grep failed for ${literal}`)
+    assert.equal(result.status, 1, 'git grep failed during the sensitive content check')
   }
 
   assert.deepEqual(hits, [], `remove hardcoded sensitive literals:\n${hits.join('\n')}`)

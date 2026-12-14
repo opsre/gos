@@ -157,7 +157,7 @@ func LoadConfigFromPath(path string) (Config, error) {
 func ResolveConfigPath(path string) string {
 	configPath := strings.TrimSpace(path)
 	if configPath == "" {
-		configPath = "configs/config.local.json"
+		configPath = "configs/config.local.private.json"
 	}
 	return configPath
 }
@@ -245,8 +245,8 @@ func defaultConfig() Config {
 func loadFromFile(path string, cfg *Config) error {
 	file, err := os.Open(path)
 	if err != nil {
-		if errors.Is(err, os.ErrNotExist) {
-			return nil
+		if errors.Is(err, os.ErrNotExist) && path == ResolveConfigPath("") {
+			return fmt.Errorf("missing %q: create a private copy of configs/config.local.json and set auth.admin_password and security.encryption_key: %w", path, err)
 		}
 		return fmt.Errorf("open config file %q: %w", path, err)
 	}
@@ -415,9 +415,6 @@ func applyConfigDefaults(cfg *Config) {
 		cfg.Auth.AdminDisplayName = "Administrator"
 	}
 	cfg.Security.EncryptionKey = strings.TrimSpace(cfg.Security.EncryptionKey)
-	if cfg.Security.EncryptionKey == "" && strings.EqualFold(cfg.Environment, "local") {
-		cfg.Security.EncryptionKey = "gos-local-dev-encryption-key"
-	}
 }
 
 // validateConfig 封装当前模块的业务处理逻辑。

@@ -1,11 +1,25 @@
 .DS_Store
 .env
-.env.local
-.env.*.local
+.env.*
+!.env.example
+!/frontend/.env.development
+!/frontend/.env.production
 configs/*.private.json
 configs/*.local.json
 !configs/config.local.json
+configs/config.runtime.json
+*.pem
+*.key
+*.p12
+*.pfx
+.npmrc
 data/*.db
+data/*.db-*
+data/*.sqlite*
+.idea/
+.vscode/*
+!.vscode/extensions.json
+!/.vscode/settings.json
 tmp/
 docss/*
 /logs/
@@ -31,6 +45,7 @@ coverage.out
 # Frontend dependencies and build output
 /frontend/node_modules/
 /frontend/dist/
+/frontend/dist.zip
 /frontend/build/
 /frontend/.vite/
 /frontend/.cache/
@@ -42,7 +57,10 @@ coverage.out
 .claude/
 .codex/
 .zcode/
-.cursor/
+.cursor/*
+!/.cursor/rules/
+/.cursor/rules/*
+!/.cursor/rules/gos.mdc
 .windsurf/
 .continue/
 .qwen/
@@ -50,6 +68,5 @@ coverage.out
 .gemini/
 .ai/
 .aider*
-CLAUDE.md
-GEMINI.md
-QWEN.md
+CLAUDE.local.md
+AGENTS.local.md

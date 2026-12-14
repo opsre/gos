@@ -8,7 +8,7 @@
   },
   "auth": {
     "admin_display_name": "Administrator",
-    "admin_password": "change-me-local-admin-password",
+    "admin_password": "",
     "admin_username": "admin",
     "session_ttl_hours": 24
   },
@@ -54,7 +54,7 @@
     "encryption_key": ""
   },
   "server": {
-    "addr": ":8081",
+    "addr": "127.0.0.1:8081",
     "idle_timeout_sec": 60,
     "read_header_timeout_sec": 5,
     "read_timeout_sec": 120,

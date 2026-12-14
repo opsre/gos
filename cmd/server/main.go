@@ -40,7 +40,7 @@ import (
 // @BasePath        /
 // @schemes         http https
 func main() {
-	configPath := flag.String("config", "configs/config.local.json", "server config file path")
+	configPath := flag.String("config", bootstrap.ResolveConfigPath(""), "server config file path")
 	flag.Parse()
 
 	resolvedConfigPath := bootstrap.ResolveConfigPath(*configPath)
