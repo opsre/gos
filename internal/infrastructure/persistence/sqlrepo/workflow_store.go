@@ -33,6 +33,13 @@ func (s *WorkflowStore) InitSchema(ctx context.Context) error {
  PRIMARY KEY(application_id,template_key,revision),
  UNIQUE(application_id,plan_hash)
  )`,
+		`CREATE TABLE IF NOT EXISTS workflow_lock (
+ application_id VARCHAR(64) NOT NULL,
+ environment_id VARCHAR(128) NOT NULL,
+ resource_id VARCHAR(128) NOT NULL,
+ attempt_id VARCHAR(128) NOT NULL UNIQUE,
+ PRIMARY KEY(application_id,environment_id,resource_id)
+ )`,
 	} {
 		if _, err := s.db.ExecContext(ctx, ddl+suffix); err != nil {
 			return err
