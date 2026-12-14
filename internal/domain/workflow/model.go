@@ -37,10 +37,11 @@ type Node struct {
 // A replay may have a new proposed run ID but must match the original intent.
 type Start struct {
 	App, OrderID, ActorID, RequestKey string
+	NotBefore                         int64
 }
 
 func (s Start) Valid() bool {
-	return d.ValidID(s.App) && len(s.App) <= 64 && d.ValidID(s.OrderID) && d.ValidID(s.ActorID) && d.ValidID(s.RequestKey)
+	return s.NotBefore >= 0 && d.ValidID(s.App) && len(s.App) <= 64 && d.ValidID(s.OrderID) && len(s.OrderID) <= 64 && d.ValidID(s.ActorID) && d.ValidID(s.RequestKey)
 }
 
 type Run struct {

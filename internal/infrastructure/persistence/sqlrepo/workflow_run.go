@@ -72,7 +72,11 @@ func (s *WorkflowStore) LoadRun(ctx context.Context, app, id string) (w.Plan, w.
 	if err != nil {
 		return w.Plan{}, w.Run{}, err
 	}
-	if fmt.Sprintf("%x", sha256.Sum256([]byte(data))) != hash || json.Unmarshal([]byte(data), &r) != nil || r.Start != start || r.ID != id || r.PlanHash != planHash || r.Version != version {
+	if fmt.Sprintf("%x", sha256.Sum256([]byte(data))) != hash || json.Unmarshal([]byte(data), &r) != nil {
+		return w.Plan{}, w.Run{}, w.ErrInvalid
+	}
+	start.NotBefore = r.Start.NotBefore
+	if !start.Valid() || r.Start != start || r.ID != id || r.PlanHash != planHash || r.Version != version {
 		return w.Plan{}, w.Run{}, w.ErrInvalid
 	}
 	v, err := s.Snapshot(ctx, app, r.Definition)

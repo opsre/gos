@@ -86,7 +86,7 @@ func (s Scheduler) Dispatch(ctx context.Context, u user.User, app, run, id strin
 	if err != nil {
 		return w.Run{}, err
 	}
-	if r.Paused || r.CancelRequested {
+	if s.now() < r.Start.NotBefore || r.Paused || r.CancelRequested {
 		return w.Run{}, w.ErrBlocked
 	}
 	in, err := p.Resolve(&r, id)

@@ -7,7 +7,7 @@ import (
 
 func start(t *testing.T, p Plan) *Run {
 	t.Helper()
-	r, err := p.Start("run", Start{"app", "order", "actor", "request"})
+	r, err := p.Start("run", Start{"app", "order", "actor", "request", 0})
 	if err != nil {
 		t.Fatal(err)
 	}
