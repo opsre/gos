@@ -12,7 +12,7 @@
 | [P0-04 · #18](https://github.com/opsre/gos/issues/18) | Jenkins 耦合分析 | P0-02 | [Jenkins 依赖矩阵及模拟调用清单](jenkins.md) |
 | [P0-05 · #19](https://github.com/opsre/gos/issues/19) | ArgoCD 与 GitOps 耦合分析 | P0-02 | [部署时序图和 GitOps/ArgoCD 边界清单](argocd-gitops.md) |
 | [P0-06 · #20](https://github.com/opsre/gos/issues/20) | 参数体系分析 | P0-01、P0-02 | [参数来源、优先级与 v2 归属表](parameters.md) |
-| [P0-07 · #21](https://github.com/opsre/gos/issues/21) | 数据库分析 | P0-01、P0-03 | ER 图、历史数据风险与只读盘点清单 |
+| [P0-07 · #21](https://github.com/opsre/gos/issues/21) | 数据库分析 | P0-01、P0-03 | [ER 图、历史数据风险与只读盘点清单](database.md) |
 | [P0-08 · #22](https://github.com/opsre/gos/issues/22) | 公共能力分析 | P0-02、P0-03 | 公共能力矩阵与门禁清单 |
 | [P0-09 · #23](https://github.com/opsre/gos/issues/23) | 回归测试基线 | P0-01 至 P0-08 | 业务场景测试集与保留、纠正、废弃清单 |
 | [P0-10 · #24](https://github.com/opsre/gos/issues/24) | 最终重构方案评审 | P0-09 | 总体技术设计、替换与恢复方案及评审记录 |

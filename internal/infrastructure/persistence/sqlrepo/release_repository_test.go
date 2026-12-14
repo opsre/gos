@@ -413,18 +413,16 @@ func TestReleaseRepositoryListArtifactMetadataSummariesUsesApplicationRepository
 		t.Fatalf("project InitSchema failed: %v", err)
 	}
 	if err := artifactRepo.Create(ctx, artifactdomain.ArtifactRepository{
-		ID:              "repo-app-oss",
-		Name:            "应用绑定 OSS",
-		RepositoryType:  artifactdomain.RepositoryTypeOSS,
-		Endpoint:        "https://oss-cn-shanghai.aliyuncs.com",
-		Bucket:          "app-bucket",
-		Directory:       "release",
-		AccessKeyID:     "ak",
-		AccessKeySecret: "sk",
-		ACL:             artifactdomain.ACLPrivate,
-		Status:          artifactdomain.StatusEnabled,
-		CreatedAt:       now,
-		UpdatedAt:       now,
+		ID:             "repo-app-oss",
+		Name:           "应用绑定 OSS",
+		RepositoryType: artifactdomain.RepositoryTypeOSS,
+		Endpoint:       "https://oss-cn-shanghai.aliyuncs.com",
+		Bucket:         "app-bucket",
+		Directory:      "release",
+		ACL:            artifactdomain.ACLPrivate,
+		Status:         artifactdomain.StatusEnabled,
+		CreatedAt:      now,
+		UpdatedAt:      now,
 	}); err != nil {
 		t.Fatalf("Create artifact repository failed: %v", err)
 	}
