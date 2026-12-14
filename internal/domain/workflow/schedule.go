@@ -1,5 +1,7 @@
 package workflow
 
+import "time"
+
 // Advance computes the full ready set in topological order. No external
 // operations occur here. Persist it with the event that made it possible.
 func (p Plan) Advance(r *Run) error {
@@ -35,6 +37,13 @@ func (p Plan) Advance(r *Run) error {
 }
 
 func (p Plan) Claim(r *Run, id string) (string, error) {
+	return p.claimAt(r, id, time.Now().Unix())
+}
+
+func (p Plan) claimAt(r *Run, id string, now int64) (string, error) {
+	if now <= 0 {
+		return "", ErrInvalid
+	}
 	if !p.matches(r) || r.Nodes[id] == nil || r.Nodes[id].Phase != Ready {
 		return "", ErrBlocked
 	}
@@ -42,5 +51,8 @@ func (p Plan) Claim(r *Run, id string) (string, error) {
 	if err != nil {
 		return "", err
 	}
-	return r.begin(id, in), nil
+	key := r.begin(id, in)
+	r.Nodes[id].Current().StartedAt = now
+	return key, nil
+
 }

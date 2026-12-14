@@ -46,6 +46,8 @@ type Attempt struct {
 	Observation e.Observation
 	Outputs     Inputs
 	Retryable   bool
+	StartedAt   int64
+	TimedOutAt  int64
 }
 
 func (n *Progress) Current() *Attempt {
