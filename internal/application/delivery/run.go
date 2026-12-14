@@ -132,7 +132,7 @@ func (s Service) Approve(ctx context.Context, u user.User, app, id, fingerprint 
 		return s.invalidate(ctx, o)
 	}
 	o.Approver = u.ID
-	return s.save(ctx, o, d.Approved)
+	return s.decide(ctx, u, o, d.Approved)
 }
 
 func selections(pins []d.Pin) []d.Selection {

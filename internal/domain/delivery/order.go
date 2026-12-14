@@ -23,6 +23,8 @@ const (
 	Built       State = "built"
 	Pending     State = "pending_approval"
 	Approved    State = "approved"
+	Rejected    State = "rejected"
+	Revoked     State = "revoked"
 	Submitting  State = "submitting"
 	Succeeded   State = "succeeded"
 	Failed      State = "failed"
@@ -52,8 +54,16 @@ type Order struct {
 	Snapshot    Snapshot
 	Fingerprint string
 	Approver    string
+	Decisions   []Decision
 	CreatedAt   time.Time
 	UpdatedAt   time.Time
+}
+
+type Decision struct {
+	Actor       string
+	State       State
+	Fingerprint string
+	At          time.Time
 }
 
 func (o Order) RollbackNotice() string {
