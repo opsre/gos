@@ -118,7 +118,7 @@ func (p Plan) Observe(r *Run, id string, queried e.Reference, next e.Observation
 			return err
 		}
 		n.Phase = Success
-		a.Outputs = out
+		a.Outputs = out.Clone()
 	case e.Failed:
 		n.Phase = Failed
 	case e.Cancelled:

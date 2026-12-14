@@ -38,9 +38,8 @@ func (p Plan) Claim(r *Run, id string) (string, error) {
 	if !p.matches(r) || r.Nodes[id] == nil || r.Nodes[id].Phase != Ready {
 		return "", ErrBlocked
 	}
-	n := p.nodes[id]
-	in := Inputs{Values: n.Values, Pins: n.Pins}
-	if err := p.bindings[id].Definition.Inputs.ValidateValues(in.Values, in.Pins); err != nil {
+	in, err := p.Resolve(r, id)
+	if err != nil {
 		return "", err
 	}
 	return r.begin(id, in), nil
