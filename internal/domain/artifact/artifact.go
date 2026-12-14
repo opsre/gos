@@ -90,12 +90,13 @@ func (o Output) ContentKey(app string) (ContentKey, bool) {
 type CheckState string
 
 const (
-	MissingDigest CheckState = "missing_digest"
-	Pending       CheckState = "pending"
-	Verified      CheckState = "verified"
-	Unavailable   CheckState = "unavailable"
-	Mismatch      CheckState = "mismatch"
-	Untrusted     CheckState = "untrusted"
+	MissingDigest  CheckState = "missing_digest"
+	Pending        CheckState = "pending"
+	Verified       CheckState = "verified"
+	Unavailable    CheckState = "unavailable"
+	Mismatch       CheckState = "mismatch"
+	Untrusted      CheckState = "untrusted"
+	ContentMatched CheckState = "content_matched"
 )
 
 // Receipt records the initial registration outcome, not current eligibility.
@@ -125,12 +126,14 @@ type Origin struct {
 }
 
 type Check struct {
-	ID         string
-	OriginID   string
-	LocationID string
-	State      CheckState
-	CheckedBy  string
-	CheckedAt  time.Time
+	ID             string
+	OriginID       string
+	LocationID     string
+	State          CheckState
+	CheckedBy      string
+	CheckedAt      time.Time
+	ObservedSHA256 string
+	ObservedSize   int64
 }
 
 // Registry is a trusted persistence boundary; callers must authorize before using it.
@@ -139,4 +142,6 @@ type Registry interface {
 	GetOrigin(context.Context, string, string) (Origin, error)
 	FindOutput(context.Context, OriginKey) (Origin, error)
 	ListOrigins(ctx context.Context, appID, artifactID, after string, limit int) ([]Origin, error)
+	CurrentCheck(ctx context.Context, appID, originID string) (Check, error)
+	AppendCheck(ctx context.Context, appID, previous string, check Check) (Check, error)
 }

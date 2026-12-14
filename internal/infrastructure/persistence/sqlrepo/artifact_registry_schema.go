@@ -119,4 +119,12 @@ var artifactSchema = []string{
  checked_at BIGINT NOT NULL,
  FOREIGN KEY (application_id,origin_id) REFERENCES artifact_origin(application_id,id)
 )`,
+	`CREATE TABLE IF NOT EXISTS artifact_evidence (
+ check_id VARCHAR(64) PRIMARY KEY,
+ previous_id VARCHAR(64) NOT NULL UNIQUE,
+ observed_sha256 CHAR(64) NOT NULL,
+ observed_size BIGINT NOT NULL,
+ FOREIGN KEY (check_id) REFERENCES artifact_check(id),
+ FOREIGN KEY (previous_id) REFERENCES artifact_check(id)
+)`,
 }

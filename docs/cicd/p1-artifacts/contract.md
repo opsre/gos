@@ -77,3 +77,9 @@ BuildOutputs 在应用范围检查 artifact.view 后按尝试 ID 和名称集合
 ## 追溯（[P1-08](https://github.com/opsre/gos/issues/35)）
 
 GET `/api/v2/apps/{app}/artifacts/{id}/origins` 需 artifact.view。按不透明来源 ID 稳定分页，limit 默认 20、最大 100；下一页传 after=上页 next，末页省略 next。items 保留登记时的来源、修订（若有）、操作者、产出声明、仓库位置和时间，不读取旧发布表、凭据或当前应用配置补全历史。版本标签与 revision 都是记录的声明，不是已经核验的证据。跨应用请求拒绝，范围内无此制品返回 404。
+
+## 内容核验（[P1-09](https://github.com/opsre/gos/issues/36)）
+
+[核验用例](../../../internal/application/usecase/artifact_verify.go)要求 artifact.verify 和应用仓库绑定。由平台提供 ContentReader，文件读原始字节，镜像按固定摘要读 manifest/index。读取失败记 unavailable，完整读取后大小或摘要不符记 mismatch，字节核对通过只记 content_matched，不直接获得部署资格。无摘要不发起读取。模拟读取器用于阶段验证，真实仓库协议尚未接入。
+
+[证据链](../../../internal/infrastructure/persistence/sqlrepo/artifact_registry_check.go)按来源保存原始核验人、时间、实测大小与摘要，新的结论只能追加，每条记录最多有一个后继。并发或迟到的过期结果返回冲突。登记回执不随核验变化。

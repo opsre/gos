@@ -74,6 +74,25 @@ func TestArtifactRegistry(t *testing.T) {
 			t.Run("source-isolation", func(t *testing.T) { testRegistrySources(t, r, got) })
 			t.Run("moving-tag", func(t *testing.T) { testMovingTag(t, r) })
 			t.Run("replaced-object", func(t *testing.T) { testReplacedObject(t, r) })
+			t.Run("check-history", func(t *testing.T) {
+				id := got.Results[0].OriginID
+				initial, err := r.CurrentCheck(t.Context(), "app", id)
+				if err != nil || initial.State != artifact.Pending {
+					t.Fatal(initial, err)
+				}
+				check := artifact.Check{OriginID: id, LocationID: initial.LocationID, CheckedBy: "verifier", State: artifact.Mismatch, ObservedSHA256: strings.Repeat("a", 64), ObservedSize: 52}
+				saved, err := r.AppendCheck(t.Context(), "app", initial.ID, check)
+				if err != nil {
+					t.Fatal(err)
+				}
+				if _, err := r.AppendCheck(t.Context(), "app", initial.ID, check); !errors.Is(err, artifact.ErrConflict) {
+					t.Fatal(err)
+				}
+				got, err := r.CurrentCheck(t.Context(), "app", id)
+				if err != nil || saved != got {
+					t.Fatal(saved, got, err)
+				}
+			})
 		})
 	}
 }
