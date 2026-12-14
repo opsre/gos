@@ -83,3 +83,9 @@ GET `/api/v2/apps/{app}/artifacts/{id}/origins` 需 artifact.view。按不透明
 [核验用例](../../../internal/application/usecase/artifact_verify.go)要求 artifact.verify 和应用仓库绑定。由平台提供 ContentReader，文件读原始字节，镜像按固定摘要读 manifest/index。读取失败记 unavailable，完整读取后大小或摘要不符记 mismatch，字节核对通过只记 content_matched，不直接获得部署资格。无摘要不发起读取。模拟读取器用于阶段验证，真实仓库协议尚未接入。
 
 [证据链](../../../internal/infrastructure/persistence/sqlrepo/artifact_registry_check.go)按来源保存原始核验人、时间、实测大小与摘要，新的结论只能追加，每条记录最多有一个后继。并发或迟到的过期结果返回冲突。登记回执不随核验变化。
+
+## 来源核验（[P1-10](https://github.com/opsre/gos/issues/37)）
+
+VerifyOrigin 只接受独立核验人，重新读取内容；CI 额外复核平台尝试授权。由平台注入 SourceVerifier，针对具体来源、定位及实测内容提供证据 ID 和有效期。无有效证据时记 untrusted；有效才记 verified。Check.Allows 必须使用当前证据和对应的来源，过期时拒绝，不能跨来源继承。验证通过只是必要条件，部署仍须现查权限、可用性和审批。禁止通过普通 API 提交可信结论。
+
+初始缺摘要的声明保持不变；补齐内容时以新尝试或新导入批次独立登记和核验，不能将今天的验证结果回填到旧声明。现阶段只接入模拟证明服务，尚不具备真实仓库与签名服务的生产准入能力。

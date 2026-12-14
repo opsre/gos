@@ -11,18 +11,22 @@ import (
 
 func (r *ArtifactRegistry) CurrentCheck(ctx context.Context, appID, originID string) (artifact.Check, error) {
 	var check artifact.Check
-	var at int64
+	var at, expires int64
 	err := r.db.QueryRowContext(ctx, `SELECT c.id,c.origin_id,COALESCE(o.location_id,''),c.state,c.checked_by,c.checked_at,
- COALESCE(e.observed_sha256,''),COALESCE(e.observed_size,0)
+ COALESCE(e.observed_sha256,''),COALESCE(e.observed_size,0),COALESCE(a.evidence_id,''),COALESCE(a.expires_at,0)
  FROM artifact_check c JOIN artifact_origin o ON o.id=c.origin_id AND o.application_id=c.application_id
  LEFT JOIN artifact_evidence e ON e.check_id=c.id
+ LEFT JOIN artifact_attestation a ON a.check_id=c.id
  WHERE c.application_id=? AND c.origin_id=?
  AND NOT EXISTS (SELECT 1 FROM artifact_evidence newer WHERE newer.previous_id=c.id)`, appID, originID).
-		Scan(&check.ID, &check.OriginID, &check.LocationID, &check.State, &check.CheckedBy, &at, &check.ObservedSHA256, &check.ObservedSize)
+		Scan(&check.ID, &check.OriginID, &check.LocationID, &check.State, &check.CheckedBy, &at, &check.ObservedSHA256, &check.ObservedSize, &check.EvidenceID, &expires)
 	if errors.Is(err, sql.ErrNoRows) {
 		return artifact.Check{}, artifact.ErrNotFound
 	}
 	check.CheckedAt = time.Unix(0, at).UTC()
+	if expires > 0 {
+		check.ExpiresAt = time.Unix(0, expires).UTC()
+	}
 	return check, err
 }
 
@@ -37,6 +41,22 @@ func (r *ArtifactRegistry) AppendCheck(ctx context.Context, appID, previous stri
 		return artifact.Check{}, artifact.ErrConflict
 	}
 	if c.CheckedBy == "" || c.LocationID == "" {
+		return artifact.Check{}, artifact.ErrInvalid
+	}
+	switch c.State {
+	case artifact.ContentMatched, artifact.Mismatch, artifact.Unavailable, artifact.Untrusted:
+		if c.EvidenceID != "" || !c.ExpiresAt.IsZero() {
+			return artifact.Check{}, artifact.ErrInvalid
+		}
+	case artifact.Verified:
+		origin, err := r.GetOrigin(ctx, appID, c.OriginID)
+		if err != nil {
+			return artifact.Check{}, err
+		}
+		if current.State != artifact.ContentMatched || current.ObservedSHA256 != c.ObservedSHA256 || current.ObservedSize != c.ObservedSize || !c.Allows(origin, r.now()) {
+			return artifact.Check{}, artifact.ErrInvalid
+		}
+	default:
 		return artifact.Check{}, artifact.ErrInvalid
 	}
 	tx, err := r.db.BeginTx(ctx, nil)
@@ -58,6 +78,12 @@ func (r *ArtifactRegistry) AppendCheck(ctx context.Context, appID, previous stri
 			return artifact.Check{}, artifact.ErrConflict
 		}
 		return artifact.Check{}, err
+	}
+	if c.State == artifact.Verified {
+		_, err = tx.ExecContext(ctx, "INSERT INTO artifact_attestation (check_id,evidence_id,expires_at) VALUES (?,?,?)", c.ID, c.EvidenceID, c.ExpiresAt.UnixNano())
+		if err != nil {
+			return artifact.Check{}, err
+		}
 	}
 	if err := tx.Commit(); err != nil {
 		return artifact.Check{}, err

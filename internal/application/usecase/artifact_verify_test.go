@@ -10,6 +10,7 @@ import (
 	"strings"
 	"testing"
 	"testing/iotest"
+	"time"
 
 	"gos/internal/domain/application"
 	"gos/internal/domain/artifact"
@@ -122,5 +123,61 @@ func TestArtifactImageIntegrity(t *testing.T) {
 	c, err := m.VerifyContent(t.Context(), actor, "app", rec.Results[0].OriginID, f)
 	if err != nil || c.State != artifact.ContentMatched || f.lastReference != "org/server@sha256:"+o.Output.SHA256 {
 		t.Fatal(c, err, f.lastReference)
+	}
+}
+
+type testProof struct {
+	origin  string
+	expires time.Time
+}
+
+func (p testProof) VerifySource(_ context.Context, o artifact.Origin, c artifact.Check) (string, time.Time, error) {
+	if o.ID != p.origin || o.LocationID != c.LocationID {
+		return "", time.Time{}, errors.New("unrelated proof")
+	}
+	return "evidence-1", p.expires, nil
+}
+
+func TestArtifactTrust(t *testing.T) {
+	m, f, actor, o := newArtifactFixture(t)
+	ctx := t.Context()
+	expiry := time.Now().UTC().Add(time.Hour)
+	proof := testProof{o.ID, expiry}
+	self := actor
+	self.ID = o.ActorID
+	if _, err := m.VerifyOrigin(ctx, self, "app", o.ID, f, proof); !errors.Is(err, ErrArtifactForbidden) {
+		t.Fatal(err)
+	}
+	for _, bad := range []SourceVerifier{nil, testProof{"other", expiry}, testProof{o.ID, time.Now().Add(-time.Hour)}} {
+		c, err := m.VerifyOrigin(ctx, actor, "app", o.ID, f, bad)
+		if err != nil || c.State != artifact.Untrusted || c.Allows(o, time.Now()) {
+			t.Fatal(c, err)
+		}
+	}
+	c, err := m.VerifyOrigin(ctx, actor, "app", o.ID, f, proof)
+	if err != nil || c.State != artifact.Verified || !c.Allows(o, time.Now()) || c.Allows(o, expiry) {
+		t.Fatal(c, err)
+	}
+	saved, err := m.registry.CurrentCheck(ctx, "app", o.ID)
+	if err != nil || saved != c {
+		t.Fatal(saved, err)
+	}
+	req := artifact.Registration{ApplicationID: "app", ActorID: "other", Source: artifact.Source{Kind: artifact.External, ID: "batch2"}, RequestKey: "new", Outputs: []artifact.Output{o.Output}}
+	receipt, err := m.registry.Register(ctx, req)
+	if err != nil {
+		t.Fatal(err)
+	}
+	second, err := m.registry.GetOrigin(ctx, "app", receipt.Results[0].OriginID)
+	if err != nil || second.ArtifactID != o.ArtifactID || c.Allows(second, time.Now()) {
+		t.Fatal(second, err)
+	}
+	other, err := m.VerifyOrigin(ctx, actor, "app", second.ID, f, proof)
+	if err != nil || other.State != artifact.Untrusted {
+		t.Fatal(other, err)
+	}
+	f.failure = "open"
+	latest, err := m.VerifyOrigin(ctx, actor, "app", o.ID, f, proof)
+	if err != nil || latest.State != artifact.Unavailable || latest.Allows(o, time.Now()) {
+		t.Fatal(latest, err)
 	}
 }

@@ -5,6 +5,7 @@ import (
 	"crypto/sha256"
 	"encoding/hex"
 	"io"
+	"time"
 
 	"gos/internal/domain/artifact"
 	"gos/internal/domain/user"
@@ -74,4 +75,51 @@ func (m *ArtifactManager) VerifyContent(ctx context.Context, actor user.User, ap
 		return artifact.Check{}, ctx.Err()
 	}
 	return m.registry.AppendCheck(ctx, app, previous.ID, c)
+}
+
+// SourceVerifier is supplied by the platform, never by an API request.
+// It must validate the evidence against this exact origin, bytes and location.
+type SourceVerifier interface {
+	VerifySource(context.Context, artifact.Origin, artifact.Check) (evidenceID string, expires time.Time, err error)
+}
+
+func (m *ArtifactManager) VerifyOrigin(ctx context.Context, actor user.User, app, id string, reader ContentReader, proof SourceVerifier) (artifact.Check, error) {
+	if err := m.authorize(ctx, actor, app, "artifact.verify"); err != nil {
+		return artifact.Check{}, err
+	}
+	o, err := m.registry.GetOrigin(ctx, app, id)
+	if err != nil {
+		return artifact.Check{}, err
+	}
+	if actor.ID == o.ActorID {
+		return artifact.Check{}, ErrArtifactForbidden
+	}
+	check, err := m.VerifyContent(ctx, actor, app, id, reader)
+	if err != nil || check.State != artifact.ContentMatched {
+		return check, err
+	}
+	prev := check.ID
+	check.State = artifact.Untrusted
+	if o.Source.Kind == artifact.CI {
+		if m.attempts == nil {
+			return m.registry.AppendCheck(ctx, app, prev, check)
+		}
+		ok, err := m.attempts.AllowsArtifactAttempt(ctx, app, o.ActorID, o.Source)
+		if err != nil {
+			return artifact.Check{}, err
+		}
+		if !ok {
+			return m.registry.AppendCheck(ctx, app, prev, check)
+		}
+	}
+	if proof != nil {
+		evidence, expires, err := proof.VerifySource(ctx, o, check)
+		if err == nil {
+			check.State, check.EvidenceID, check.ExpiresAt = artifact.Verified, evidence, expires.UTC()
+			if !check.Allows(o, time.Now()) {
+				check.State, check.EvidenceID, check.ExpiresAt = artifact.Untrusted, "", time.Time{}
+			}
+		}
+	}
+	return m.registry.AppendCheck(ctx, app, prev, check)
 }

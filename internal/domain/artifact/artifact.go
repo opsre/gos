@@ -134,6 +134,8 @@ type Check struct {
 	CheckedAt      time.Time
 	ObservedSHA256 string
 	ObservedSize   int64
+	EvidenceID     string
+	ExpiresAt      time.Time
 }
 
 // Registry is a trusted persistence boundary; callers must authorize before using it.
@@ -144,4 +146,14 @@ type Registry interface {
 	ListOrigins(ctx context.Context, appID, artifactID, after string, limit int) ([]Origin, error)
 	CurrentCheck(ctx context.Context, appID, originID string) (Check, error)
 	AppendCheck(ctx context.Context, appID, previous string, check Check) (Check, error)
+}
+
+// Allows is necessary, never sufficient: deployment also rechecks current
+// permissions, lifecycle, availability and the approved configuration.
+func (c Check) Allows(o Origin, now time.Time) bool {
+	return c.State == Verified && o.ArtifactID != "" && o.LocationID != "" && c.LocationID == o.LocationID &&
+		c.OriginID == o.ID && c.CheckedBy != "" && c.CheckedBy != o.ActorID &&
+		validID(c.EvidenceID, 128) && c.ExpiresAt.After(now) && c.ExpiresAt.Year() <= 2261 &&
+		c.ObservedSHA256 != "" && c.ObservedSHA256 == o.Output.SHA256 &&
+		(o.Output.SizeBytes == nil || *o.Output.SizeBytes == c.ObservedSize)
 }

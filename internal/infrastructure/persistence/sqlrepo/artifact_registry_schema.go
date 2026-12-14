@@ -127,4 +127,10 @@ var artifactSchema = []string{
  FOREIGN KEY (check_id) REFERENCES artifact_check(id),
  FOREIGN KEY (previous_id) REFERENCES artifact_check(id)
 )`,
+	`CREATE TABLE IF NOT EXISTS artifact_attestation (
+ check_id VARCHAR(64) PRIMARY KEY,
+ evidence_id VARCHAR(128) NOT NULL,
+ expires_at BIGINT NOT NULL,
+ FOREIGN KEY (check_id) REFERENCES artifact_check(id)
+)`,
 }
