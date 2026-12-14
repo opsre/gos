@@ -16,6 +16,10 @@
 
 [规范化](../../../internal/domain/artifact/registration.go)不改写调用者的入参。标识区分大小写，以字母或数字起始，另允许下划线、点、冒号、短横；应用、主体与仓库 ID 最长 64 字节，来源 ID、请求键和产出名最长 128 字节。每次登记 1–100 个具名结果，原子提交。纯检查 CI 可无产出，此时不调用登记。文件大小为非负整数，未知与零字节不同。位置和摘要自报不能替代核验。
 
+## 镜像定位（[P1-03](https://github.com/opsre/gos/issues/30)）
+
+[镜像声明](../../../internal/domain/artifact/image.go)使用已配置的仓库 ID 和小写相对路径，不能内嵌主机凭据、标签或摘要。digest 为 sha256: 后接 64 位十六进制，可另带标签及 os/arch[/variant]。核验时按仓库 ID 和 path@sha256:… 读取；标签漂移后通过原来源 ID 获取的引用不变。只有标签的声明可以留待补证，但不能解析为固定引用。定位成功不等于已经查验远端或获准部署。
+
 ## 接口示例
 
 POST `/api/v2/apps/shop/artifact-registrations`，请求头 `Idempotency-Key: req-42`。[CI 双产出示例](../p0-analysis/design.md)中镜像 digest 带 sha256: 前缀，文件 sha256 不带。响应以名称索引：

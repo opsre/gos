@@ -39,17 +39,20 @@ func (r Registration) Normalize() (Registration, error) {
 	slices.SortFunc(r.Outputs, func(a, b Output) int { return cmp.Compare(a.Name, b.Name) })
 	for i := range r.Outputs {
 		o := &r.Outputs[i]
-		if !validID(o.Name, 128) || i > 0 && o.Name == r.Outputs[i-1].Name {
-			return Registration{}, fmt.Errorf("%w: invalid or duplicate output name", ErrInvalid)
+		if i > 0 && o.Name == r.Outputs[i-1].Name {
+			return Registration{}, fmt.Errorf("%w: duplicate output name", ErrInvalid)
 		}
 		if err := o.normalize(); err != nil {
-			return Registration{}, fmt.Errorf("%w: output %s: %s", ErrInvalid, o.Name, err)
+			return Registration{}, fmt.Errorf("%w: output %d: %s", ErrInvalid, i, err)
 		}
 	}
 	return r, nil
 }
 
 func (o *Output) normalize() error {
+	if !validID(o.Name, 128) {
+		return fmt.Errorf("invalid output name")
+	}
 	l := o.Location
 	if !validID(l.RepositoryID, 64) || !cleanText(l.Path, 1024) || l.Path == "." || l.Path == ".." ||
 		strings.HasPrefix(l.Path, "/") || strings.HasPrefix(l.Path, "../") || path.Clean(l.Path) != l.Path ||
@@ -67,9 +70,7 @@ func (o *Output) normalize() error {
 	}
 	switch o.Kind {
 	case Image:
-		if l.ObjectVersion != "" || o.SizeBytes != nil || o.Format != "" || !cleanText(o.Platform, 64) {
-			return fmt.Errorf("invalid image attributes")
-		}
+		return o.validateImage()
 	case File:
 		if o.Platform != "" || !validID(o.Format, 32) || !cleanText(l.ObjectVersion, 256) {
 			return fmt.Errorf("invalid file attributes")

@@ -72,6 +72,7 @@ func TestArtifactRegistry(t *testing.T) {
 			t.Run("concurrent-replay", func(t *testing.T) { testRegistryConcurrent(t, r) })
 			t.Run("competing-declarations", func(t *testing.T) { testCompetingDeclarations(t, r) })
 			t.Run("source-isolation", func(t *testing.T) { testRegistrySources(t, r, got) })
+			t.Run("moving-tag", func(t *testing.T) { testMovingTag(t, r) })
 		})
 	}
 }
@@ -246,6 +247,29 @@ func testCompetingDeclarations(t *testing.T, r *ArtifactRegistry) {
 				t.Fatalf("table %s: count=%d, err=%v", table, count, err)
 			}
 		}
+	}
+}
+
+func testMovingTag(t *testing.T, r *ArtifactRegistry) {
+	req := testRegistration()
+	req.ApplicationID = "tags"
+	req.Outputs = req.Outputs[:1]
+	req.Outputs[0].Version = "stable"
+	old := registerArtifacts(t, r, req).Results[0]
+	req.RequestKey = "r2"
+	req.Source.ID = "next-attempt"
+	req.Outputs[0].SHA256 = strings.Repeat("c", 64)
+	current := registerArtifacts(t, r, req).Results[0]
+	if old.ArtifactID == current.ArtifactID {
+		t.Fatal("moving tag reused content")
+	}
+	origin, err := r.GetOrigin(t.Context(), req.ApplicationID, old.OriginID)
+	if err != nil {
+		t.Fatal(err)
+	}
+	pin, err := origin.Output.ImagePin()
+	if err != nil || pin.Reference != "shop/server@sha256:"+strings.Repeat("a", 64) {
+		t.Fatalf("historical pin=%+v err=%v", pin, err)
 	}
 }
 
