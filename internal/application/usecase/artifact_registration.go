@@ -100,3 +100,32 @@ func (m *ArtifactManager) hasBinding(app string, o artifact.Output) bool {
 	}
 	return false
 }
+
+// BuildOutputs resolves only explicitly named outputs. It does not certify
+// deployment eligibility. An empty list represents a check-only capability.
+func (m *ArtifactManager) BuildOutputs(ctx context.Context, actor user.User, appID, attempt string, names []string) (map[string]artifact.Origin, error) {
+	if err := m.authorize(ctx, actor, appID, "artifact.view"); err != nil {
+		return nil, err
+	}
+	if attempt == "" || len(names) > 100 {
+		return nil, artifact.ErrInvalid
+	}
+	out := make(map[string]artifact.Origin, len(names))
+	for _, name := range names {
+		if _, exists := out[name]; exists || name == "" {
+			return nil, artifact.ErrInvalid
+		}
+		o, err := m.registry.FindOutput(ctx, artifact.OriginKey{ApplicationID: appID, SourceKind: artifact.CI, SourceID: attempt, Name: name})
+		if errors.Is(err, artifact.ErrNotFound) {
+			return nil, artifact.ErrMissingOutput
+		}
+		if err != nil {
+			return nil, err
+		}
+		if o.ArtifactID == "" {
+			return nil, artifact.ErrMissingOutput
+		}
+		out[name] = o
+	}
+	return out, nil
+}

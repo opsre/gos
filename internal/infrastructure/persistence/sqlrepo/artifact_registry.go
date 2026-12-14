@@ -206,12 +206,23 @@ func (r *ArtifactRegistry) registerOutput(ctx context.Context, tx *sql.Tx, req a
 }
 
 func (r *ArtifactRegistry) GetOrigin(ctx context.Context, appID, id string) (artifact.Origin, error) {
+	return scanArtifactOrigin(r.db.QueryRowContext(ctx, selectArtifactOrigin+" WHERE application_id=? AND id=?", appID, id))
+}
+
+const selectArtifactOrigin = `SELECT id,application_id,actor_id,source_kind,source_id,revision,
+ declaration_json,COALESCE(artifact_id,''),COALESCE(location_id,''),created_at FROM artifact_origin`
+
+func (r *ArtifactRegistry) FindOutput(ctx context.Context, key artifact.OriginKey) (artifact.Origin, error) {
+	return scanArtifactOrigin(r.db.QueryRowContext(ctx, selectArtifactOrigin+
+		" WHERE application_id=? AND source_kind=? AND source_id=? AND output_name=?",
+		key.ApplicationID, key.SourceKind, key.SourceID, key.Name))
+}
+
+func scanArtifactOrigin(row scanner) (artifact.Origin, error) {
 	var item artifact.Origin
 	var data string
 	var created int64
-	err := r.db.QueryRowContext(ctx, `SELECT id,application_id,actor_id,source_kind,source_id,revision,
- declaration_json,COALESCE(artifact_id,''),COALESCE(location_id,''),created_at
- FROM artifact_origin WHERE application_id=? AND id=?`, appID, id).Scan(&item.ID, &item.ApplicationID, &item.ActorID,
+	err := row.Scan(&item.ID, &item.ApplicationID, &item.ActorID,
 		&item.Source.Kind, &item.Source.ID, &item.Source.Revision, &data, &item.ArtifactID, &item.LocationID, &created)
 	if errors.Is(err, sql.ErrNoRows) {
 		return artifact.Origin{}, artifact.ErrNotFound

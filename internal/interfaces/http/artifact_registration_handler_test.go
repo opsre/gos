@@ -140,3 +140,40 @@ func TestRegisterArtifactsHTTP(t *testing.T) {
 	s.permission = "artifact.import"
 	post("key", body, 403)
 }
+
+func TestArtifactBuildOutputs(t *testing.T) {
+	_, s, r, _ := artifactTestAPI(t)
+	s.permission = "artifact.view"
+	m := usecase.NewArtifactManager(r, s, s, r, nil)
+	req := artifact.Registration{ApplicationID: "shop", ActorID: "bot", RequestKey: "results", Source: artifact.Source{Kind: artifact.CI, ID: "ci-2"}, Outputs: []artifact.Output{
+		{Name: "server-jar", Kind: artifact.File, Location: artifact.Location{RepositoryID: "packages", Path: "42/app.jar"}, Format: "jar", SHA256: strings.Repeat("b", 64)},
+		{Name: "server-image", Kind: artifact.Image, Location: artifact.Location{RepositoryID: "images", Path: "shop/server"}, SHA256: strings.Repeat("a", 64)},
+	}}
+	if _, err := r.Register(t.Context(), req); err != nil {
+		t.Fatal(err)
+	}
+	resolve := func(names ...string) (map[string]artifact.Origin, error) {
+		return m.BuildOutputs(t.Context(), s.actor, "shop", "ci-2", names)
+	}
+	for _, names := range [][]string{nil, {"server-jar"}, {"server-image"}, {"server-image", "server-jar"}, {"server-jar", "server-image"}} {
+		items, err := resolve(names...)
+		if err != nil || len(items) != len(names) {
+			t.Fatal(err, items)
+		}
+		for _, n := range names {
+			if items[n].Output.Name != n || items[n].ArtifactID == "" {
+				t.Fatal(items)
+			}
+		}
+	}
+	if items, err := resolve("server-jar", "missing"); !errors.Is(err, artifact.ErrMissingOutput) || items != nil {
+		t.Fatal("partial results", items, err)
+	}
+	if _, err := resolve("server-jar", "server-jar"); !errors.Is(err, artifact.ErrInvalid) {
+		t.Fatal(err)
+	}
+	s.permission = "artifact.register"
+	if _, err := resolve("server-jar"); !errors.Is(err, usecase.ErrArtifactForbidden) {
+		t.Fatal(err)
+	}
+}

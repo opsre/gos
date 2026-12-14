@@ -65,3 +65,7 @@ POST `/api/v2/apps/shop/artifact-registrations`，请求头 `Idempotency-Key: re
 ```
 
 未登录、越权、不可见、输入非法和内容冲突应明确区分；普通登记不得写入核验结果。P1-05 对接应用、仓库及生产尝试授权，P1-09/10 落实核验与补证，P1-12 复核权限及引用保护。不接受 v1 发布单号或 URL 作为身份证据。
+
+## 按名取回（[P1-06](https://github.com/opsre/gos/issues/33)）
+
+BuildOutputs 在应用范围检查 artifact.view 后按尝试 ID 和名称集合精确读取 CI 产出；不取首条、不匹配外部批次。纯检查可声明空集合。重复名拒绝，缺少任一必需结果或仅有缺摘要声明时返回 ErrMissingOutput，不返回部分结果。取得制品 ID 并不表明已核验或允许部署。

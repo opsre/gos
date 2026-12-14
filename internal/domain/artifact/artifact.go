@@ -8,9 +8,10 @@ import (
 )
 
 var (
-	ErrInvalid  = errors.New("invalid artifact registration")
-	ErrConflict = errors.New("artifact registration conflict")
-	ErrNotFound = errors.New("artifact not found")
+	ErrInvalid       = errors.New("invalid artifact registration")
+	ErrConflict      = errors.New("artifact registration conflict")
+	ErrNotFound      = errors.New("artifact not found")
+	ErrMissingOutput = errors.New("required output missing")
 )
 
 type Kind string
@@ -136,4 +137,5 @@ type Check struct {
 type Registry interface {
 	Register(context.Context, Registration) (Receipt, error)
 	GetOrigin(context.Context, string, string) (Origin, error)
+	FindOutput(context.Context, OriginKey) (Origin, error)
 }
