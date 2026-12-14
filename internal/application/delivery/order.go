@@ -50,6 +50,10 @@ func (s Service) Create(ctx context.Context, u user.User, req d.Request) (d.Orde
 	if err := s.Gate.authorize(ctx, u, Create, req.Target); err != nil {
 		return d.Order{}, err
 	}
+	// Replays can return an existing order with a complete input snapshot.
+	if err := s.Gate.authorize(ctx, u, View, req.Target); err != nil {
+		return d.Order{}, err
+	}
 	if req.Mode != d.Promote && req.Mode != d.Rollback && req.FromOrder != "" {
 		return d.Order{}, d.ErrInvalid
 	}
