@@ -191,11 +191,7 @@ const canCreateRelease = computed(() => authStore.hasPermission('release.create'
 const canViewPipeline = computed(() => authStore.hasPermission('pipeline.view'))
 const canManagePipeline = computed(() => authStore.hasPermission('pipeline.manage'))
 const canManageArtifactRepository = computed(() => authStore.hasPermission('artifact_repo.manage'))
-const canViewArtifactCenter = computed(
-  () =>
-    canManageArtifactRepository.value ||
-    ['release.view', 'release.create', 'release.execute', 'release.cancel'].some((code) => authStore.hasPermission(code)),
-)
+const canViewArtifactCenter = computed(() => authStore.hasPermission('artifact.view'))
 const canManagePlatformParam = computed(() => authStore.hasPermission('platform_param.manage'))
 const canViewComponent = computed(() => authStore.hasPermission('component.view'))
 const canManagePipelineParam = computed(() => authStore.hasPermission('pipeline_param.manage'))

@@ -138,8 +138,18 @@ type Check struct {
 	ExpiresAt      time.Time
 }
 
+type Filter struct {
+	Kind    Kind
+	Version string
+	Source  SourceKind
+	After   string
+	Limit   int
+}
+
 // Registry is a trusted persistence boundary; callers must authorize before using it.
 type Registry interface {
+	OriginStates(context.Context, string, []string, time.Time) (map[string]string, error)
+	ListDeclarations(context.Context, string, Filter) ([]Origin, error)
 	Disable(ctx context.Context, appID, artifactID, actorID string) error
 	Disabled(ctx context.Context, appID, artifactID string) (bool, error)
 	Register(context.Context, Registration) (Receipt, error)

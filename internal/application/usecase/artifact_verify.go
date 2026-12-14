@@ -152,3 +152,14 @@ func (m *ArtifactManager) EligibleOrigin(ctx context.Context, actor user.User, a
 	}
 	return o, nil
 }
+
+func (m *ArtifactManager) CatalogStates(ctx context.Context, actor user.User, app string, items []artifact.Origin) (map[string]string, error) {
+	if err := m.authorize(ctx, actor, app, "artifact.view"); err != nil {
+		return nil, err
+	}
+	ids := make([]string, 0, len(items))
+	for _, o := range items {
+		ids = append(ids, o.ID)
+	}
+	return m.registry.OriginStates(ctx, app, ids, time.Now())
+}

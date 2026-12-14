@@ -4,6 +4,7 @@ import (
 	"context"
 	"database/sql"
 	"errors"
+	"strings"
 	"time"
 
 	"gos/internal/domain/artifact"
@@ -89,4 +90,40 @@ func (r *ArtifactRegistry) AppendCheck(ctx context.Context, appID, previous stri
 		return artifact.Check{}, err
 	}
 	return c, nil
+}
+
+// OriginStates fetches the current state of one bounded list page in one query.
+func (r *ArtifactRegistry) OriginStates(ctx context.Context, app string, ids []string, now time.Time) (map[string]string, error) {
+	out := make(map[string]string, len(ids))
+	if len(ids) == 0 {
+		return out, nil
+	}
+	if len(ids) > 100 {
+		return nil, artifact.ErrInvalid
+	}
+	args := []any{now.UnixNano(), app}
+	for _, id := range ids {
+		args = append(args, id)
+	}
+	marks := strings.TrimSuffix(strings.Repeat("?,", len(ids)), ",")
+	rows, err := r.db.QueryContext(ctx, `SELECT o.id, CASE WHEN d.artifact_id IS NOT NULL THEN 'disabled'
+ WHEN c.state='verified' AND COALESCE(a.expires_at,0)<=? THEN 'expired'
+ ELSE c.state END
+ FROM artifact_origin o JOIN artifact_check c ON o.id=c.origin_id AND o.application_id=c.application_id
+ LEFT JOIN artifact_attestation a ON a.check_id=c.id
+ LEFT JOIN artifact_disabled d ON o.application_id=d.application_id AND o.artifact_id=d.artifact_id
+ WHERE o.application_id=? AND o.id IN (`+marks+`)
+ AND NOT EXISTS (SELECT 1 FROM artifact_evidence e WHERE e.previous_id=c.id)`, args...)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	for rows.Next() {
+		var id, state string
+		if err := rows.Scan(&id, &state); err != nil {
+			return nil, err
+		}
+		out[id] = state
+	}
+	return out, rows.Err()
 }

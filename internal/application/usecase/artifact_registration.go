@@ -156,3 +156,45 @@ func (m *ArtifactManager) Disable(ctx context.Context, actor user.User, appID, i
 	}
 	return m.registry.Disable(ctx, appID, id, actor.ID)
 }
+
+func (m *ArtifactManager) CatalogApps(ctx context.Context, actor user.User) (map[string]string, error) {
+	apps := map[string]string{}
+	seen := map[string]bool{}
+	for _, binding := range m.bindings {
+		id := binding.ApplicationID
+		if seen[id] {
+			continue
+		}
+		seen[id] = true
+		err := m.authorize(ctx, actor, id, "artifact.view")
+		if errors.Is(err, ErrArtifactForbidden) || errors.Is(err, artifact.ErrNotFound) {
+			continue
+		}
+		if err != nil {
+			return nil, err
+		}
+		app, err := m.apps.GetByID(ctx, id)
+		if err != nil {
+			return nil, err
+		}
+		apps[id] = app.Name
+	}
+	return apps, nil
+}
+
+func (m *ArtifactManager) Catalog(ctx context.Context, actor user.User, app string, f artifact.Filter) ([]artifact.Origin, string, error) {
+	if err := m.authorize(ctx, actor, app, "artifact.view"); err != nil {
+		return nil, "", err
+	}
+	if (f.Kind != "" && f.Kind != artifact.Image && f.Kind != artifact.File) || (f.Source != "" && f.Source != artifact.External && f.Source != artifact.CI) || len(f.Version) > 128 || len(f.After) > 64 || f.Limit < 1 || f.Limit > 100 {
+		return nil, "", artifact.ErrInvalid
+	}
+	items, err := m.registry.ListDeclarations(ctx, app, f)
+	if err != nil {
+		return nil, "", err
+	}
+	if len(items) > f.Limit {
+		return items[:f.Limit], items[f.Limit-1].ID, nil
+	}
+	return items, "", nil
+}

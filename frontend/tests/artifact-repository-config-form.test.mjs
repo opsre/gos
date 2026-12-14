@@ -257,7 +257,6 @@ test('artifact repository pickers share one label builder', () => {
   )
 
   const pickerPaths = [
-    '../src/views/artifact/ArtifactCenterView.vue',
     '../src/views/application/ApplicationCreateView.vue',
     '../src/views/application/ApplicationEditView.vue',
   ]

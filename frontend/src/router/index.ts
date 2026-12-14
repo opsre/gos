@@ -233,7 +233,7 @@ export const router = createRouter({
           component: ArtifactCenterView,
           meta: {
             title: '制品目录',
-            permission: ['release.view', 'release.create', 'release.execute', 'release.cancel', 'artifact_repo.manage'],
+            permission: 'artifact.view',
           },
         },
         {

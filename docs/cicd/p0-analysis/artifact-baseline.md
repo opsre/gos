@@ -6,7 +6,7 @@
 
 ## 写入路径（源码核对）
 
-1. [制品中心 API](../../../frontend/src/api/artifact.ts) 调用 `POST /release-orders/:id/artifact-metadata`。[HTTP 处理器](../../../internal/interfaces/http/release_order_handler.go#L2662) 读取发布单，检查可见性和对应应用、环境的 `release.execute`，绑定请求后返回 200 与保存结果。它写元数据，不传输文件。
+1. [v1 制品中心 API](https://github.com/opsre/gos/blob/32be6f94/frontend/src/api/artifact.ts) 调用 `POST /release-orders/:id/artifact-metadata`。[HTTP 处理器](../../../internal/interfaces/http/release_order_handler.go#L2662) 读取发布单，检查可见性和对应应用、环境的 `release.execute`，绑定请求后返回 200 与保存结果。它写元数据，不传输文件。
 2. [Jenkins 跟踪器](../../../internal/application/usecase/release_order_track.go#L462) 在构建成功后直接调用用例。支持控制台读取时分段扫描 `GOS_ARTIFACT_URL`，按 URL 去重，扫描阈值为 8 MiB。逐条写入执行 ID、阶段、推断的文件名和类型、构建号及来源，不提供内容摘要。没有可读日志或没有匹配项时可无产出；登记失败记警告，仍继续推进。**构建成功不证明所有制品已登记。**
 3. [RecordArtifactMetadata](../../../internal/application/usecase/release_order_artifact_metadata.go#L85) 校验发布单存在、URL 非空、大小非负、非空阶段合法，序列化扩展字段。执行 ID 和摘要可空；这里不校验执行归属、不下载或验算内容。生成的 `roart` ID 不一定是最终保存 ID。
 4. [UpsertArtifactMetadata](../../../internal/infrastructure/persistence/sqlrepo/release_repository.go#L3733) 在事务内按发布单 ID 和 URL 查最近一条。未命中则插入；命中则保留 ID 与创建时间，重写执行 ID、阶段、摘要、版本等字段。执行 ID、摘要不参与匹配。MySQL 与 SQLite 建表代码中的 URL 索引非唯一，顺序重复写入的结果不能证明并发幂等。

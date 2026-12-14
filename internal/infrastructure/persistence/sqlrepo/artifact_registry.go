@@ -309,3 +309,37 @@ func (r *ArtifactRegistry) Disabled(ctx context.Context, appID, id string) (bool
 	}
 	return disabled, err
 }
+
+func (r *ArtifactRegistry) ListDeclarations(ctx context.Context, app string, f artifact.Filter) ([]artifact.Origin, error) {
+	if app == "" || f.Limit < 1 || f.Limit > 100 {
+		return nil, artifact.ErrInvalid
+	}
+	query := selectArtifactOrigin + " WHERE application_id=? AND id>?"
+	args := []any{app, f.After}
+	if f.Kind != "" {
+		query += " AND kind=?"
+		args = append(args, f.Kind)
+	}
+	if f.Version != "" {
+		query += " AND version_label=?"
+		args = append(args, f.Version)
+	}
+	if f.Source != "" {
+		query += " AND source_kind=?"
+		args = append(args, f.Source)
+	}
+	rows, err := r.db.QueryContext(ctx, query+" ORDER BY id LIMIT ?", append(args, f.Limit+1)...)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := make([]artifact.Origin, 0, f.Limit+1)
+	for rows.Next() {
+		item, err := scanArtifactOrigin(rows)
+		if err != nil {
+			return nil, err
+		}
+		items = append(items, item)
+	}
+	return items, rows.Err()
+}

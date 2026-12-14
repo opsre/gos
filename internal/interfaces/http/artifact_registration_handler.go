@@ -23,6 +23,8 @@ func NewArtifactHandler(manager *usecase.ArtifactManager) *ArtifactHandler {
 func (h *ArtifactHandler) RegisterRoutes(router gin.IRouter) {
 	router.POST("/api/v2/apps/:app/artifact-registrations", h.Register)
 	router.GET("/api/v2/apps/:app/artifacts/:id/origins", h.Origins)
+	router.GET("/api/v2/apps/:app/artifacts", h.Catalog)
+	router.GET("/api/v2/artifact-apps", h.Apps)
 }
 
 type ArtifactRegistrationRequest struct {
@@ -166,6 +168,7 @@ func writeArtifactError(c *gin.Context, err error) {
 }
 
 type ArtifactOriginResponse struct {
+	State      string                `json:"state"`
 	ID         string                `json:"id"`
 	ArtifactID string                `json:"artifactId"`
 	LocationID string                `json:"locationId"`
@@ -190,7 +193,10 @@ func toOriginResponse(o artifact.Origin) ArtifactOriginResponse {
 	d := o.Output
 	item := ArtifactOutputRequest{Name: d.Name, Type: string(d.Kind), RepositoryID: d.Location.RepositoryID, Version: d.Version}
 	if d.Kind == artifact.Image {
-		item.Platform, item.Path, item.Digest = d.Platform, d.Location.Path, "sha256:"+d.SHA256
+		item.Platform, item.Path = d.Platform, d.Location.Path
+		if d.SHA256 != "" {
+			item.Digest = "sha256:" + d.SHA256
+		}
 	} else {
 		item.ObjectKey, item.ObjectVersion, item.Format, item.SHA256, item.SizeBytes = d.Location.Path, d.Location.ObjectVersion, d.Format, d.SHA256, d.SizeBytes
 	}
@@ -224,9 +230,74 @@ func (h *ArtifactHandler) Origins(c *gin.Context) {
 		writeArtifactError(c, err)
 		return
 	}
+	h.page(c, items, next)
+}
+
+func (h *ArtifactHandler) page(c *gin.Context, items []artifact.Origin, next string) {
+	actor, _ := getCurrentUser(c)
+	states, err := h.manager.CatalogStates(c.Request.Context(), actor, c.Param("app"), items)
+	if err != nil {
+		writeArtifactError(c, err)
+		return
+	}
 	resp := ArtifactOriginsPage{Items: make([]ArtifactOriginResponse, 0, len(items)), Next: next}
 	for _, o := range items {
-		resp.Items = append(resp.Items, toOriginResponse(o))
+		item := toOriginResponse(o)
+		item.State = states[o.ID]
+		resp.Items = append(resp.Items, item)
 	}
 	c.JSON(http.StatusOK, resp)
+}
+
+// Apps godoc
+// @Summary 可查询制品的已绑定应用
+// @Tags ArtifactsV2
+// @Produce json
+// @Success 200 {object} map[string]string
+// @Failure 401,500 {object} map[string]string
+// @Router /api/v2/artifact-apps [get]
+func (h *ArtifactHandler) Apps(c *gin.Context) {
+	actor, ok := getCurrentUser(c)
+	if !ok {
+		c.JSON(401, gin.H{"error": "unauthorized"})
+		return
+	}
+	apps, err := h.manager.CatalogApps(c.Request.Context(), actor)
+	if err != nil {
+		writeArtifactError(c, err)
+		return
+	}
+	c.JSON(200, apps)
+}
+
+// Catalog godoc
+// @Summary 按应用过滤具名制品及待补证声明
+// @Tags ArtifactsV2
+// @Produce json
+// @Param app path string true "应用 ID"
+// @Param type query string false "制品类型" Enums(image,file)
+// @Param source query string false "来源" Enums(ci,external)
+// @Param version query string false "版本标签（精确匹配）"
+// @Param after query string false "上一页 next"
+// @Param limit query int false "每页数量" minimum(1) maximum(100) default(20)
+// @Success 200 {object} ArtifactOriginsPage
+// @Failure 400,401,403,404,500 {object} map[string]string
+// @Router /api/v2/apps/{app}/artifacts [get]
+func (h *ArtifactHandler) Catalog(c *gin.Context) {
+	actor, ok := getCurrentUser(c)
+	if !ok {
+		c.JSON(401, gin.H{"error": "unauthorized"})
+		return
+	}
+	limit, err := strconv.Atoi(c.DefaultQuery("limit", "20"))
+	if err != nil {
+		writeArtifactError(c, artifact.ErrInvalid)
+		return
+	}
+	items, next, err := h.manager.Catalog(c.Request.Context(), actor, c.Param("app"), artifact.Filter{Kind: artifact.Kind(c.Query("type")), Source: artifact.SourceKind(c.Query("source")), Version: c.Query("version"), After: c.Query("after"), Limit: limit})
+	if err != nil {
+		writeArtifactError(c, err)
+		return
+	}
+	h.page(c, items, next)
 }

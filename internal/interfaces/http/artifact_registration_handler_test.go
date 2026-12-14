@@ -269,3 +269,40 @@ func TestArtifactOriginsHTTP(t *testing.T) {
 		t.Fatalf("lost source snapshots: %+v", byID)
 	}
 }
+
+func TestArtifactCatalog(t *testing.T) {
+	router, s, r, _ := artifactTestAPI(t)
+	req := artifact.Registration{ApplicationID: "shop", ActorID: "bot", RequestKey: "req", Source: artifact.Source{Kind: artifact.External, ID: "batch"},
+		Outputs: []artifact.Output{{Name: "server", Kind: artifact.Image, Location: artifact.Location{RepositoryID: "images", Path: "shop/server"}, Version: "stable"}}}
+	if _, err := r.Register(t.Context(), req); err != nil {
+		t.Fatal(err)
+	}
+	get := func(path string, code int) string {
+		t.Helper()
+		request := httptest.NewRequest("GET", path, nil)
+		request.Header.Set("Authorization", "Bearer test")
+		w := httptest.NewRecorder()
+		router.ServeHTTP(w, request)
+		if w.Code != code {
+			t.Fatal(w.Code, w.Body.String())
+		}
+		return w.Body.String()
+	}
+	const path = "/api/v2/apps/shop/artifacts"
+	get(path, 403)
+	s.permission = "artifact.view"
+	if !strings.Contains(get("/api/v2/artifact-apps", 200), "shop") {
+		t.Fatal("missing app")
+	}
+	for _, q := range []string{"?type=file", "?version=other", "?source=ci"} {
+		if got := get(path+q, 200); got != `{"items":[]}` {
+			t.Fatal(got)
+		}
+	}
+	get(path+"?limit=0", 400)
+	get(path+"?source=unknown", 400)
+	got := get(path+"?type=image&source=external&version=stable", 200)
+	if !strings.Contains(got, "missing_digest") || strings.Contains(got, "sha256:") {
+		t.Fatal(got)
+	}
+}

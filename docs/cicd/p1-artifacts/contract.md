@@ -93,3 +93,9 @@ VerifyOrigin 只接受独立核验人，重新读取内容；CI 额外复核平�
 ## 生命周期（[P1-12](https://github.com/opsre/gos/issues/39)）
 
 登记、外部导入、读取、核验、停用分别检查 artifact.register / import / view / verify / disable。内部 Disable 追加一次停用事实，记录首个操作者和时间，没有物理删除或级联清理入口。EligibleOrigin 检查当前绑定、具体来源核验、证据有效期与内容停用状态，停用不改变历史查询结果。P2 仍须校验部署权限和审批，执行前重新核对。核验和停用暂不提供对外写路由。
+
+## 制品目录（[P1-11](https://github.com/opsre/gos/issues/38)）
+
+- GET `/api/v2/artifact-apps` 返回当前用户可查看、已绑定且启用的应用 ID 到名称的映射。
+- GET `/api/v2/apps/{app}/artifacts` 支持 type=image/file、source=ci/external、version 精确匹配、limit 与 after。按来源 ID 分页，单行是一条具名产出，包含待补证声明。通过制品 ID 查看同一内容的其他来源。列表和详情均按当前证据显示状态，过期或停用单独标明。
+- [前端](../../../frontend/src/views/artifact/ArtifactCenterView.vue)入口 /artifacts 仅需 artifact.view，不继承发布或制品库管理权限。取代旧发布单目录、URL 下载及单据元数据增删。制品库配置页和 v1 发布单详情不属于本次替换。
