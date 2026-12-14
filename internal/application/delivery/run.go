@@ -2,6 +2,7 @@ package delivery
 
 import (
 	"context"
+	"errors"
 	"slices"
 
 	d "gos/internal/domain/delivery"
@@ -80,11 +81,15 @@ func (s Service) Prepare(ctx context.Context, u user.User, app, id string) (d.Or
 			return d.Order{}, err
 		}
 	case req.Mode == d.DeployOnly && o.State == d.Created:
+	case req.Mode == d.Promote && o.State == d.Created:
 	default:
 		return d.Order{}, d.ErrConflict
 	}
 	o.Snapshot, err = s.Gate.freeze(ctx, u, req.Target, req.Config, selected)
 	if err != nil {
+		return d.Order{}, err
+	}
+	if err := s.checkPrior(ctx, u, o); err != nil {
 		return d.Order{}, err
 	}
 	o.Deployment = newID("deployment")
@@ -107,7 +112,7 @@ func (s Service) Approve(ctx context.Context, u user.User, app, id, fingerprint 
 	current := o.Snapshot
 	current.Rules = rules
 	if current.Fingerprint(id) != fingerprint {
-		return d.Order{}, ErrChanged
+		return s.invalidate(ctx, o)
 	}
 	o.Approver = u.ID
 	return s.save(ctx, o, d.Approved)
@@ -129,12 +134,27 @@ func (s Service) Execute(ctx context.Context, u user.User, app, id string) (d.Or
 	if o.State != d.Approved || o.Owner != u.ID || o.Approver == "" || o.Approver == u.ID || s.Executor == nil {
 		return d.Order{}, d.ErrConflict
 	}
+	rules, err := s.Gate.rules(ctx, o.Request.Target)
+	if err != nil {
+		return d.Order{}, err
+	}
+	expected := o.Snapshot
+	expected.Rules = rules
+	if expected.Fingerprint(id) != o.Fingerprint {
+		return s.invalidate(ctx, o)
+	}
 	snap, err := s.Gate.freeze(ctx, u, o.Request.Target, o.Request.Config, selections(o.Snapshot.Pins))
+	if errors.Is(err, ErrChanged) || errors.Is(err, d.ErrIncompatible) {
+		return s.invalidate(ctx, o)
+	}
 	if err != nil {
 		return d.Order{}, err
 	}
 	if o.Fingerprint == "" || o.Snapshot.Fingerprint(id) != o.Fingerprint || snap.Fingerprint(id) != o.Fingerprint {
-		return d.Order{}, ErrChanged
+		return s.invalidate(ctx, o)
+	}
+	if err := s.checkPrior(ctx, u, o); err != nil {
+		return d.Order{}, err
 	}
 	o, err = s.save(ctx, o, d.Submitting)
 	if err != nil {

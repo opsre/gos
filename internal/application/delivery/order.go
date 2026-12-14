@@ -50,7 +50,21 @@ func (s Service) Create(ctx context.Context, u user.User, req d.Request) (d.Orde
 	if err := s.Gate.authorize(ctx, u, Create, req.Target); err != nil {
 		return d.Order{}, err
 	}
+	if req.Mode != d.Promote && req.FromOrder != "" {
+		return d.Order{}, d.ErrInvalid
+	}
 	switch req.Mode {
+	case d.Promote:
+		if req.Revision != "" || len(req.Outputs) != 0 || len(req.Selections) != 0 {
+			return d.Order{}, d.ErrInvalid
+		}
+		prior, err := s.prior(ctx, u, req)
+		if err != nil {
+			return d.Order{}, err
+		}
+		req.Outputs = nil
+		req.Selections = selections(prior.Snapshot.Pins)
+		return s.planDeployment(ctx, u, req)
 	case d.DeployOnly:
 		if req.Revision != "" || len(req.Outputs) != 0 {
 			return d.Order{}, d.ErrInvalid

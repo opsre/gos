@@ -11,20 +11,22 @@ const (
 	Full       Mode = "full"
 	BuildOnly  Mode = "build_only"
 	DeployOnly Mode = "deploy_only"
+	Promote    Mode = "promote"
 )
 
 type State string
 
 const (
-	Created    State = "created"
-	Building   State = "building"
-	Built      State = "built"
-	Pending    State = "pending_approval"
-	Approved   State = "approved"
-	Submitting State = "submitting"
-	Succeeded  State = "succeeded"
-	Failed     State = "failed"
-	Unknown    State = "unknown"
+	Created     State = "created"
+	Building    State = "building"
+	Built       State = "built"
+	Pending     State = "pending_approval"
+	Approved    State = "approved"
+	Submitting  State = "submitting"
+	Succeeded   State = "succeeded"
+	Failed      State = "failed"
+	Unknown     State = "unknown"
+	Invalidated State = "approval_invalidated"
 )
 
 type Request struct {
@@ -35,6 +37,7 @@ type Request struct {
 	Revision   string
 	Outputs    []string
 	Selections []Selection
+	FromOrder  string
 }
 
 type Order struct {
