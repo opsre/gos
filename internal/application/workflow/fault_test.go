@@ -5,7 +5,6 @@ import (
 	"errors"
 	"testing"
 
-	ax "gos/internal/application/execution"
 	e "gos/internal/domain/execution"
 	w "gos/internal/domain/workflow"
 )
@@ -39,7 +38,7 @@ func TestLostReference(t *testing.T) {
 		s.Store = store
 		s.Worker = "replacement"
 		*now += 31
-		r, err := s.Reconcile(ctx, u, "app", "run", "one", ax.Session{Center: s.Center, Registry: s.Registry})
+		r, err := s.Reconcile(ctx, u, "app", "run", "one")
 		if !errors.Is(err, e.ErrReference) || r.Nodes["one"].Phase != w.Review {
 			t.Fatal("missing review", err)
 		}
@@ -65,7 +64,7 @@ func TestConcurrentSubmission(t *testing.T) {
 	}
 	*now += 31
 	s.Worker = "replacement"
-	r, err := s.Reconcile(ctx, u, "app", "run", "one", ax.Session{Center: s.Center, Registry: s.Registry})
+	r, err := s.Reconcile(ctx, u, "app", "run", "one")
 	if err != nil || r.Nodes["one"].Phase != w.Success || f.queries.Load() != 1 || f.submits.Load() != 1 {
 		t.Fatal("reconcile", err)
 	}

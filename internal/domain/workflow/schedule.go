@@ -55,5 +55,4 @@ func (p Plan) claimAt(r *Run, id string, now int64) (string, error) {
 	key := r.begin(id, in)
 	r.Nodes[id].Current().StartedAt = now
 	return key, nil
-
 }

@@ -49,6 +49,7 @@ type Scheduler struct {
 	Registry  *ax.Registry
 	Artifacts Artifacts
 	Admission Admission
+	Results   Results
 }
 
 func (s Scheduler) admit(ctx context.Context, u user.User, b c.Binding, i Intent) (string, error) {

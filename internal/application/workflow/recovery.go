@@ -4,11 +4,19 @@ import (
 	"context"
 	"time"
 
+	ac "gos/internal/application/capability"
 	ax "gos/internal/application/execution"
+	cap "gos/internal/domain/capability"
 	e "gos/internal/domain/execution"
 	"gos/internal/domain/user"
 	w "gos/internal/domain/workflow"
 )
+
+// Results resolves typed outputs from verified platform evidence, not a
+// provider's success flag. It may return an error pending late registration.
+type Results interface {
+	Resolve(context.Context, user.User, cap.Binding, e.Observation) (w.Inputs, error)
+}
 
 type Store interface {
 	LoadRun(context.Context, string, string) (w.Plan, w.Run, error)
@@ -57,13 +65,17 @@ func (rt Runtime) save(ctx context.Context, c claim, apply func(w.Plan, *w.Run) 
 
 // Reconcile has no Submit path. Missing references and unsupported native
 // queries leave the resource protected for manual review.
-func (rt Runtime) Reconcile(ctx context.Context, u user.User, app, run, id string, session ax.Session) (w.Run, error) {
+func (s Scheduler) Reconcile(ctx context.Context, u user.User, app, run, id string) (w.Run, error) {
+	rt := s.Runtime
 	p, r, err := rt.Store.LoadRun(ctx, app, run)
 	if err != nil {
 		return w.Run{}, err
 	}
 	if u.ID != r.Start.ActorID || r.Nodes[id] == nil || !r.Nodes[id].Phase.InFlight() {
 		return w.Run{}, w.ErrBlocked
+	}
+	if err = s.Center.AuthorizeBound(ctx, u, ac.Use, p.Binding(id)); err != nil {
+		return w.Run{}, err
 	}
 	r, err = rt.Store.Update(ctx, app, run, r.Version, func(p w.Plan, r *w.Run) error {
 		_, err := p.Acquire(r, id, rt.Worker, rt.now(), 30)
@@ -75,8 +87,7 @@ func (rt Runtime) Reconcile(ctx context.Context, u user.User, app, run, id strin
 	a := r.Nodes[id].Current()
 	c := claim{app, run, id, a.ID, a.Lease}
 	ref := a.Observation.Ref
-	session.Binding = p.Binding(id)
-	session.Attempt = a.ID
+	session := ax.Session{Center: s.Center, Registry: s.Registry, Binding: p.Binding(id), Attempt: a.ID}
 	var result e.Observation
 	if ref.ID == "" {
 		err = e.ErrReference
@@ -84,6 +95,22 @@ func (rt Runtime) Reconcile(ctx context.Context, u user.User, app, run, id strin
 		result, err = session.Reconcile(ctx, u, ref)
 		if err == e.ErrUnsupported {
 			result, err = session.Observe(ctx, u, ref)
+		}
+	}
+	var out w.Inputs
+	if err == nil && result.State == e.Succeeded {
+		schema := session.Binding.Definition.Outputs
+		if _, mergeErr := e.Merge(a.Observation, ref, result); mergeErr != nil {
+			err = mergeErr
+		} else if len(schema.Fields)+len(schema.Artifacts) > 0 {
+			if s.Results == nil {
+				err = w.ErrBlocked
+			} else {
+				out, err = s.Results.Resolve(ctx, u, session.Binding, result)
+			}
+			if err == nil {
+				err = schema.ValidateValues(out.Values, out.Pins)
+			}
 		}
 	}
 	updated, saveErr := rt.save(ctx, c, func(p w.Plan, r *w.Run) error {
@@ -95,7 +122,7 @@ func (rt Runtime) Reconcile(ctx context.Context, u user.User, app, run, id strin
 			n.Phase = w.Review
 			return nil
 		}
-		return p.Observe(r, id, ref, result, w.Inputs{})
+		return p.Observe(r, id, ref, result, out)
 	})
 	if saveErr != nil {
 		return w.Run{}, saveErr
