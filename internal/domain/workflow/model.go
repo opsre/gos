@@ -28,6 +28,8 @@ type Node struct {
 	Values     map[string]string
 	Pins       []d.Pin
 	Failure    FailurePolicy
+	After      []string
+	Wires      []Wire
 }
 
 // Start identifies one trigger, independent of the version it will execute.
