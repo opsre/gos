@@ -39,6 +39,8 @@ type Definition struct {
 	Ref      Ref
 	Category Category
 	Title    string
+	Inputs   Schema
+	Outputs  Schema
 }
 
 func (d Definition) Validate() error {
@@ -50,7 +52,10 @@ func (d Definition) Validate() error {
 	if !d.Ref.Valid() || d.Title == "" || len(d.Title) > 160 || !utf8.ValidString(d.Title) || strings.TrimSpace(d.Title) != d.Title || strings.IndexFunc(d.Title, unicode.IsControl) >= 0 {
 		return ErrInvalid
 	}
-	return nil
+	if err := d.Inputs.validate(); err != nil {
+		return err
+	}
+	return d.Outputs.validate()
 }
 
 // Implementation identifies a platform-managed native operation, never

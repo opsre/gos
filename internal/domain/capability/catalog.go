@@ -30,7 +30,11 @@ func (c *Catalog) Publish(d Definition) error {
 	return nil
 }
 
-func (d Definition) clone() Definition { return d }
+func (d Definition) clone() Definition {
+	d.Inputs = d.Inputs.clone()
+	d.Outputs = d.Outputs.clone()
+	return d
+}
 
 func (c *Catalog) Lookup(ref Ref) (Definition, error) {
 	return c.lookup(ref, false)
