@@ -53,10 +53,20 @@ func TestDeliveryStore(t *testing.T) {
 				return next
 			}
 			a := create("a")
+			notice := d.Notice{App: "app", Order: a.ID, Event: "created", Channel: "audit"}
+			if _, claimed, err := r.ClaimNotice(ctx, notice); err != nil || !claimed {
+				t.Fatal(err)
+			}
+			if err := r.FinishNotice(ctx, notice, d.Unconfirmed); err != nil {
+				t.Fatal(err)
+			}
 			if err := r.db.Close(); err != nil {
 				t.Fatal(err)
 			}
 			r = open()
+			if result, claimed, err := r.ClaimNotice(ctx, notice); err != nil || claimed || result != d.Unconfirmed {
+				t.Fatal("notice replay", result, err)
+			}
 			if replay := create("a"); replay.ID != a.ID {
 				t.Fatal("duplicate after reopen")
 			}
