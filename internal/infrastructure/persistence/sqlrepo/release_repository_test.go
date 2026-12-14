@@ -312,6 +312,55 @@ func TestReleaseRepositoryListArtifactMetadataSummariesFiltersByProjectApplicati
 	}
 }
 
+// 固定 v1 顺序写入行为，不代表 v2 制品应以 URL 标识内容。
+func TestReleaseRepositoryLegacyArtifactMetadataByOrderAndURL(t *testing.T) {
+	t.Parallel()
+
+	repo := newTestReleaseRepository(t)
+	ctx := context.Background()
+	now := time.Date(2026, 5, 13, 9, 0, 0, 0, time.UTC)
+	order := newTestReleaseOrder("ro-url", "RO-URL", "app-url", "dev", domain.OrderStatusSuccess, now)
+	if err := repo.Create(ctx, order, nil, nil, nil); err != nil {
+		t.Fatal(err)
+	}
+	write := func(id, url, checksum string, at time.Time) {
+		t.Helper()
+		_, err := repo.UpsertArtifactMetadata(ctx, domain.ReleaseOrderArtifactMetadata{
+			ID: id, ReleaseOrderID: order.ID, ExecutionID: "exec-url",
+			ArtifactURL: url, ChecksumType: "sha256", Checksum: checksum,
+			MetadataJSON: "{}", CreatedAt: at, UpdatedAt: at,
+		})
+		if err != nil {
+			t.Fatal(err)
+		}
+	}
+	const jar = "https://example.com/app.jar"
+	const zip = "https://example.com/app.zip"
+	write("jar-original", jar, "a", now)
+	write("zip-original", zip, "b", now)
+	later := now.Add(time.Minute)
+	write("jar-reported-again", jar, "c", later)
+
+	items, err := repo.ListArtifactMetadata(ctx, order.ID)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(items) != 2 {
+		t.Fatalf("got %d rows, want 2 distinct URLs", len(items))
+	}
+	byURL := make(map[string]domain.ReleaseOrderArtifactMetadata)
+	for _, item := range items {
+		byURL[item.ArtifactURL] = item
+	}
+	if got := byURL[jar]; got.ID != "jar-original" || got.Checksum != "c" ||
+		!got.CreatedAt.Equal(now) || !got.UpdatedAt.Equal(later) {
+		t.Errorf("same URL should update the original row: %+v", got)
+	}
+	if got := byURL[zip]; got.ID != "zip-original" || got.Checksum != "b" {
+		t.Errorf("other URL should remain unchanged: %+v", got)
+	}
+}
+
 func TestReleaseRepositoryDeleteOrdersRemovesArtifactMetadata(t *testing.T) {
 	t.Parallel()
 

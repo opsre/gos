@@ -6,7 +6,7 @@
 
 | Issue | 任务 | 前置 | 交付物 |
 | --- | --- | --- | --- |
-| [P0-01 · #15](https://github.com/opsre/gos/issues/15) | 现有制品体系分析 | 无 | 制品链路基线与 Go 回归测试 |
+| [P0-01 · #15](https://github.com/opsre/gos/issues/15) | 现有制品体系分析 | 无 | [制品链路基线与 Go 回归测试](artifact-baseline.md) |
 | [P0-02 · #16](https://github.com/opsre/gos/issues/16) | 发布流程分析 | P0-01 | 发布场景矩阵与时序图 |
 | [P0-03 · #17](https://github.com/opsre/gos/issues/17) | 调度引擎分析 | P0-02 | 调度状态图、入口与并发控制清单 |
 | [P0-04 · #18](https://github.com/opsre/gos/issues/18) | Jenkins 耦合分析 | P0-02 | Jenkins 依赖矩阵及模拟调用清单 |

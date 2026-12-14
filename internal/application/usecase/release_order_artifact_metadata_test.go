@@ -66,6 +66,38 @@ func TestRecordArtifactMetadataPersistsReleaseOrderArtifact(t *testing.T) {
 	}
 }
 
+// v1 只要求 URL；没有执行 ID 和没有校验值是两种不同的历史数据。
+func TestRecordArtifactMetadataLegacyOptionalFields(t *testing.T) {
+	t.Parallel()
+
+	manager, repo := newReleaseOrderManagerForCancelTest(t)
+	ctx := context.Background()
+	now := time.Date(2026, 5, 13, 8, 0, 0, 0, time.UTC)
+	order := testReleaseOrder("ro-optional", "RO-OPTIONAL", domain.OrderStatusSuccess, now)
+	execution := testReleaseExecution(order.ID, "exec-optional", domain.PipelineScopeCI, domain.ExecutionStatusSuccess, now)
+	if err := repo.Create(ctx, order, []domain.ReleaseOrderExecution{execution}, nil, nil); err != nil {
+		t.Fatal(err)
+	}
+
+	for _, input := range []RecordReleaseOrderArtifactMetadataInput{
+		{ArtifactURL: "https://example.com/manual.zip", ChecksumType: "sha256", Checksum: "abc123"},
+		{ArtifactURL: "https://example.com/build.jar", ExecutionID: execution.ID},
+	} {
+		saved, err := manager.RecordArtifactMetadata(ctx, order.ID, input)
+		if err != nil {
+			t.Fatal(err)
+		}
+		got, err := repo.GetArtifactMetadataByID(ctx, saved.ID)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if got.ArtifactURL != input.ArtifactURL || got.ExecutionID != input.ExecutionID ||
+			got.Checksum != input.Checksum || got.ChecksumType != input.ChecksumType {
+			t.Errorf("unexpected persisted metadata for %s: %+v", input.ArtifactURL, got)
+		}
+	}
+}
+
 func TestDeleteArtifactMetadataAllowsManualArtifactOnly(t *testing.T) {
 	t.Parallel()
 
