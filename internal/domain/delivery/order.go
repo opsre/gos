@@ -70,4 +70,18 @@ type Store interface {
 	Create(context.Context, Order) (Order, error)
 	Get(ctx context.Context, app, id string) (Order, error)
 	Save(context.Context, Order) (Order, error)
+	History(ctx context.Context, t Target, before int64, limit int) ([]Deployment, error)
+	Environment(ctx context.Context, t Target) (Environment, error)
+}
+
+type Deployment struct {
+	Generation int64
+	Order      Order
+}
+
+// Desired is the latest submitted intent and includes its observed state.
+// LastSuccess remains empty until the first confirmed successful deployment.
+type Environment struct {
+	Desired     Deployment
+	LastSuccess Deployment
 }

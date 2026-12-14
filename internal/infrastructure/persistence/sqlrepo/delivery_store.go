@@ -60,6 +60,23 @@ func (r *DeliveryStore) InitSchema(ctx context.Context) error {
  FOREIGN KEY(application_id,origin_id) REFERENCES artifact_origin(application_id,id),
  FOREIGN KEY(application_id,artifact_id,location_id) REFERENCES artifact_location(application_id,artifact_id,id)
  )`,
+		`CREATE TABLE IF NOT EXISTS delivery_target (
+ application_id VARCHAR(64) NOT NULL,
+ environment_id VARCHAR(128) NOT NULL,
+ resource_id VARCHAR(128) NOT NULL,
+ generation BIGINT NOT NULL,
+ PRIMARY KEY(application_id,environment_id,resource_id)
+ )`,
+		`CREATE TABLE IF NOT EXISTS delivery_history (
+ application_id VARCHAR(64) NOT NULL,
+ environment_id VARCHAR(128) NOT NULL,
+ resource_id VARCHAR(128) NOT NULL,
+ generation BIGINT NOT NULL,
+ order_id VARCHAR(64) NOT NULL UNIQUE,
+ deployment_id VARCHAR(64) NOT NULL UNIQUE,
+ PRIMARY KEY(application_id,environment_id,resource_id,generation),
+ FOREIGN KEY(application_id,order_id) REFERENCES delivery_order(application_id,id)
+ )`,
 	} {
 		if _, err := r.db.ExecContext(ctx, ddl+suffix); err != nil {
 			return fmt.Errorf("initialize delivery: %w", err)

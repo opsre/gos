@@ -47,6 +47,11 @@ func (r *DeliveryStore) Save(ctx context.Context, o d.Order) (d.Order, error) {
 			}
 		}
 	}
+	if o.State == d.Submitting {
+		if err := r.recordIntent(ctx, tx, o); err != nil {
+			return d.Order{}, err
+		}
+	}
 	if err = tx.Commit(); err != nil {
 		return d.Order{}, err
 	}
