@@ -31,6 +31,13 @@ func (p Plan) Advance(r *Run) error {
 		}
 		if ready {
 			n.Phase = p.nodes[id].evaluate(r)
+			// A skipped producer can satisfy ordering, but never a required
+			// data slot. Do not leave an impossible claim ready forever.
+			if n.Phase == Ready {
+				if _, err := p.Resolve(r, id); err != nil {
+					n.Phase = Blocked
+				}
+			}
 		}
 	}
 	r.collectNotices()
