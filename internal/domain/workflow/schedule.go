@@ -44,7 +44,7 @@ func (p Plan) claimAt(r *Run, id string, now int64) (string, error) {
 	if now <= 0 {
 		return "", ErrInvalid
 	}
-	if !p.matches(r) || r.Nodes[id] == nil || r.Nodes[id].Phase != Ready {
+	if !p.matches(r) || r.Paused || r.CancelRequested || r.Nodes[id] == nil || r.Nodes[id].Phase != Ready {
 		return "", ErrBlocked
 	}
 	in, err := p.Resolve(r, id)
