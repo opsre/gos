@@ -48,6 +48,7 @@ type Attempt struct {
 	Retryable   bool
 	StartedAt   int64
 	TimedOutAt  int64
+	Lease       Lease
 }
 
 func (n *Progress) Current() *Attempt {
