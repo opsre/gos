@@ -39,7 +39,22 @@ func (m *ArtifactManager) VerifyContent(ctx context.Context, actor user.User, ap
 	if reader == nil {
 		return artifact.Check{}, artifact.ErrInvalid
 	}
-	c := artifact.Check{OriginID: id, LocationID: origin.LocationID, CheckedBy: actor.ID, State: artifact.Unavailable}
+	c, err := InspectArtifact(ctx, origin, reader)
+	if err != nil {
+		return artifact.Check{}, err
+	}
+	c.CheckedBy = actor.ID
+	return m.registry.AppendCheck(ctx, app, previous.ID, c)
+}
+
+// InspectArtifact re-reads immutable content without changing the evidence
+// chain. Its caller must first authorize the exact origin and location.
+func InspectArtifact(ctx context.Context, origin artifact.Origin, reader ContentReader) (artifact.Check, error) {
+	if reader == nil {
+		return artifact.Check{}, artifact.ErrInvalid
+	}
+	c := artifact.Check{OriginID: origin.ID, LocationID: origin.LocationID, State: artifact.Unavailable}
+	var err error
 	var src io.ReadCloser
 	o := origin.Output
 	switch o.Kind {
@@ -74,7 +89,7 @@ func (m *ArtifactManager) VerifyContent(ctx context.Context, actor user.User, ap
 	if ctx.Err() != nil {
 		return artifact.Check{}, ctx.Err()
 	}
-	return m.registry.AppendCheck(ctx, app, previous.ID, c)
+	return c, nil
 }
 
 // SourceVerifier is supplied by the platform, never by an API request.
