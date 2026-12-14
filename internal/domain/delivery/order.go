@@ -8,8 +8,9 @@ import (
 type Mode string
 
 const (
-	Full      Mode = "full"
-	BuildOnly Mode = "build_only"
+	Full       Mode = "full"
+	BuildOnly  Mode = "build_only"
+	DeployOnly Mode = "deploy_only"
 )
 
 type State string

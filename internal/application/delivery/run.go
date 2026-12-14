@@ -64,17 +64,24 @@ func (s Service) Prepare(ctx context.Context, u user.User, app, id string) (d.Or
 	if err != nil {
 		return d.Order{}, err
 	}
-	if o.State != d.Built || o.Request.Mode != d.Full || o.Owner != u.ID {
+	if o.Owner != u.ID {
 		return d.Order{}, d.ErrConflict
 	}
 	req := o.Request
-	results, err := s.outputs(ctx, u, o)
-	if err != nil {
-		return d.Order{}, err
-	}
-	selected, err := d.SelectOrigins(req.Selections, results)
-	if err != nil {
-		return d.Order{}, err
+	selected := req.Selections
+	switch {
+	case req.Mode == d.Full && o.State == d.Built:
+		results, err := s.outputs(ctx, u, o)
+		if err != nil {
+			return d.Order{}, err
+		}
+		selected, err = d.SelectOrigins(req.Selections, results)
+		if err != nil {
+			return d.Order{}, err
+		}
+	case req.Mode == d.DeployOnly && o.State == d.Created:
+	default:
+		return d.Order{}, d.ErrConflict
 	}
 	o.Snapshot, err = s.Gate.freeze(ctx, u, req.Target, req.Config, selected)
 	if err != nil {

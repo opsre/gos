@@ -44,11 +44,22 @@ func newID(prefix string) string {
 }
 
 func (s Service) Create(ctx context.Context, u user.User, req d.Request) (d.Order, error) {
-	if s.Store == nil || !d.ValidID(req.Key) || req.Mode != d.Full && req.Mode != d.BuildOnly {
+	if s.Store == nil || !d.ValidID(req.Key) {
 		return d.Order{}, d.ErrInvalid
 	}
 	if err := s.Gate.authorize(ctx, u, Create, req.Target); err != nil {
 		return d.Order{}, err
+	}
+	switch req.Mode {
+	case d.DeployOnly:
+		if req.Revision != "" || len(req.Outputs) != 0 {
+			return d.Order{}, d.ErrInvalid
+		}
+		req.Outputs = nil
+		return s.planDeployment(ctx, u, req)
+	case d.Full, d.BuildOnly:
+	default:
+		return d.Order{}, d.ErrInvalid
 	}
 	if !d.ValidID(req.Revision) || len(req.Outputs) > 100 {
 		return d.Order{}, d.ErrInvalid
@@ -72,6 +83,10 @@ func (s Service) Create(ctx context.Context, u user.User, req d.Request) (d.Orde
 	if len(req.Outputs) == 0 {
 		return d.Order{}, d.ErrInvalid
 	}
+	return s.planDeployment(ctx, u, req)
+}
+
+func (s Service) planDeployment(ctx context.Context, u user.User, req d.Request) (d.Order, error) {
 	if err := s.Gate.authorize(ctx, u, Deploy, req.Target); err != nil {
 		return d.Order{}, err
 	}
