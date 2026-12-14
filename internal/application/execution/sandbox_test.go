@@ -70,4 +70,11 @@ func TestSandbox(t *testing.T) {
 	if _, err := s.Submit(ctx, u, nil, nil); err != c.ErrConflict || calls.Load() != 1 {
 		t.Fatal("stale binding executed", err)
 	}
+	if prior, err := s.Reconcile(ctx, u, build.Ref); err != nil || prior.State != e.Succeeded {
+		t.Fatal("lost original reference", err)
+	}
+	s.Center.Policy.(*policy).deny = true
+	if _, err := s.Reconcile(ctx, u, build.Ref); err != c.ErrDenied {
+		t.Fatal("permission revoked", err)
+	}
 }

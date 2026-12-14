@@ -47,11 +47,26 @@ func (m Center) Resolve(ctx context.Context, u user.User, a Action, t d.Target, 
 	if err != nil {
 		return c.Binding{}, c.ErrUnavailable
 	}
-	scope := Scope{Target: t, Contract: ref, Implementation: b.Implementation.Ref, Instance: b.Instance.Ref, CredentialRef: b.Instance.CredentialRef}
-	if err := m.Policy.Authorize(ctx, u.ID, a, scope); err != nil {
-		return c.Binding{}, c.ErrDenied
+	if err := m.AuthorizeBound(ctx, u, a, b); err != nil {
+		return c.Binding{}, err
 	}
 	return b, nil
+}
+
+// AuthorizeBound is for an already persisted attempt. Rebinding the next
+// run must not redirect in-flight queries to a different native instance.
+func (m Center) AuthorizeBound(ctx context.Context, u user.User, a Action, b c.Binding) error {
+	if m.Policy == nil || !d.ValidID(u.ID) || u.Status != user.StatusActive || b.Validate() != nil || a != Use && a != View {
+		return c.ErrDenied
+	}
+	if err := ctx.Err(); err != nil {
+		return err
+	}
+	scope := Scope{Target: b.Target, Contract: b.Definition.Ref, Implementation: b.Implementation.Ref, Instance: b.Instance.Ref, CredentialRef: b.Instance.CredentialRef}
+	if err := m.Policy.Authorize(ctx, u.ID, a, scope); err != nil {
+		return c.ErrDenied
+	}
+	return nil
 }
 
 // DeploymentRules is a trusted P2 policy projection. Resolve(Use) is also

@@ -23,11 +23,17 @@ func (s Session) resolve(ctx context.Context, u user.User, ref *e.Reference) (e.
 	if s.Registry == nil || !d.ValidID(s.Attempt) {
 		return nil, e.ErrUnavailable
 	}
-	if err := s.Center.Recheck(ctx, u, s.Binding); err != nil {
-		return nil, err
-	}
-	if ref != nil && !ref.Matches(e.Request{Attempt: s.Attempt, Binding: s.Binding}) {
-		return nil, e.ErrReference
+	if ref == nil {
+		if err := s.Center.Recheck(ctx, u, s.Binding); err != nil {
+			return nil, err
+		}
+	} else {
+		if !ref.Matches(e.Request{Attempt: s.Attempt, Binding: s.Binding}) {
+			return nil, e.ErrReference
+		}
+		if err := s.Center.AuthorizeBound(ctx, u, ac.Use, s.Binding); err != nil {
+			return nil, err
+		}
 	}
 	return s.Registry.Resolve(s.Binding.Instance)
 }
