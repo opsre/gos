@@ -37,7 +37,22 @@ func (s *WorkflowStore) CreateRun(ctx context.Context, v w.Version, id string, s
 	_, err = s.db.ExecContext(ctx, `INSERT INTO workflow_run(application_id,run_id,actor_id,request_key,order_id,plan_hash,version,record_hash,record_json) VALUES(?,?,?,?,?,?,?,?,?)`, start.App, id, start.ActorID, start.RequestKey, start.OrderID, v.Hash(), r.Version, hash, data)
 	if err != nil {
 		if isDuplicateKeyError(s.driver, err) {
-			return w.Run{}, w.ErrConflict
+			var priorID string
+			err = s.db.QueryRowContext(ctx, "SELECT run_id FROM workflow_run WHERE application_id=? AND actor_id=? AND request_key=?", start.App, start.ActorID, start.RequestKey).Scan(&priorID)
+			if err == sql.ErrNoRows {
+				return w.Run{}, w.ErrConflict
+			}
+			if err != nil {
+				return w.Run{}, err
+			}
+			_, prior, err := s.LoadRun(ctx, start.App, priorID)
+			if err != nil {
+				return w.Run{}, err
+			}
+			if prior.Start != start || prior.PlanHash != v.Hash() {
+				return w.Run{}, w.ErrConflict
+			}
+			return prior, nil
 		}
 		return w.Run{}, err
 	}

@@ -46,6 +46,7 @@ type Attempt struct {
 	Observation e.Observation
 	Outputs     Inputs
 	Retryable   bool
+	Events      map[string]string
 	StartedAt   int64
 	TimedOutAt  int64
 	Lease       Lease
