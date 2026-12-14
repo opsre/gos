@@ -9,9 +9,12 @@ import (
 // Catalog is a process-local index of trusted published definitions, not a
 // writable user endpoint. It returns detached, deterministically ordered data.
 type Catalog struct {
-	mu          sync.RWMutex
-	definitions map[Ref]Definition
-	retired     map[Ref]bool
+	mu              sync.RWMutex
+	definitions     map[Ref]Definition
+	bindings        map[slot]Binding
+	instances       map[Ref]Instance
+	implementations map[Ref]Implementation
+	retired         map[Ref]bool
 }
 
 func (c *Catalog) Publish(d Definition) error {
