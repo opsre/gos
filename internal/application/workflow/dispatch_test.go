@@ -23,6 +23,7 @@ type fakePlatform struct {
 	submits, checks, queries atomic.Int32
 	revokeAt                 int32
 	invalid, unknown         bool
+	logs                     bool
 }
 
 func (*fakePlatform) Authorize(context.Context, string, ac.Action, ac.Scope) error { return nil }
@@ -36,7 +37,7 @@ func (f *fakePlatform) Check(_ context.Context, _ user.User, i Intent) (Decision
 	}
 	return decision, nil
 }
-func (*fakePlatform) Features() e.Features { return e.Features{Observe: true} }
+func (f *fakePlatform) Features() e.Features { return e.Features{Observe: true, Logs: f.logs} }
 func (f *fakePlatform) Submit(_ context.Context, r e.Request) e.Submission {
 	f.submits.Add(1)
 	if f.unknown {

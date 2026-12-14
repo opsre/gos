@@ -31,6 +31,7 @@ type NodeTrace struct {
 type ExecutionTrace struct {
 	ID          string
 	Observation e.Observation
+	Controls    e.Features
 }
 
 func (s Scheduler) visible(ctx context.Context, u user.User, orders Orders, app, order, run string) (w.Plan, w.Run, error) {
@@ -71,7 +72,8 @@ func (s Scheduler) Trace(ctx context.Context, u user.User, orders Orders, app, o
 		n := r.Nodes[step.ID]
 		node := NodeTrace{ID: step.ID, Capability: step.Capability, Phase: n.Phase}
 		for _, a := range n.Attempts {
-			node.Attempts = append(node.Attempts, ExecutionTrace{a.ID, a.Observation})
+			controls := s.controls(ctx, u, p.Binding(step.ID), a, n.Phase, r.CancelRequested)
+			node.Attempts = append(node.Attempts, ExecutionTrace{a.ID, a.Observation, controls})
 		}
 		out.Nodes = append(out.Nodes, node)
 	}
