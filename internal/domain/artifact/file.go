@@ -30,9 +30,11 @@ func (d FileDeclaration) Output() (Output, error) {
 	return o, nil
 }
 
+func ValidFileFormat(s string) bool { return fileFormat.MatchString(s) }
+
 func (o *Output) normalizeFile() error {
 	version := o.Location.ObjectVersion
-	if o.Platform != "" || !fileFormat.MatchString(o.Format) || !cleanText(version, 256) || strings.ContainsAny(version, "?#&") {
+	if o.Platform != "" || !ValidFileFormat(o.Format) || !cleanText(version, 256) || strings.ContainsAny(version, "?#&") {
 		return fmt.Errorf("invalid file attributes")
 	}
 	o.Format = strings.ToLower(o.Format)

@@ -39,6 +39,11 @@ func (d ImageDeclaration) Output() (Output, error) {
 	return o, nil
 }
 
+// ValidImagePlatform accepts the optional OS/architecture[/variant] constraint.
+func ValidImagePlatform(s string) bool {
+	return s == "" || (len(s) <= 64 && imagePlatform.MatchString(s))
+}
+
 func (o Output) validateImage() error {
 	if o.Location.ObjectVersion != "" || o.SizeBytes != nil || o.Format != "" || len(o.Location.Path) > 255 {
 		return fmt.Errorf("invalid image attributes")
@@ -51,7 +56,7 @@ func (o Output) validateImage() error {
 	if o.Version != "" && !imageTag.MatchString(o.Version) {
 		return fmt.Errorf("invalid image tag")
 	}
-	if o.Platform != "" && (len(o.Platform) > 64 || !imagePlatform.MatchString(o.Platform)) {
+	if !ValidImagePlatform(o.Platform) {
 		return fmt.Errorf("invalid image platform")
 	}
 	return nil
