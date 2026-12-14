@@ -4,6 +4,8 @@ import (
 	"crypto/sha256"
 	"fmt"
 
+	"gos/internal/domain/artifact"
+	c "gos/internal/domain/capability"
 	d "gos/internal/domain/delivery"
 	e "gos/internal/domain/execution"
 )
@@ -116,6 +118,13 @@ func (p Plan) Observe(r *Run, id string, queried e.Reference, next e.Observation
 	case e.Succeeded:
 		if err = b.Definition.Outputs.ValidateValues(out.Values, out.Pins); err != nil {
 			return err
+		}
+		if b.Definition.Category == c.Build {
+			for _, pin := range out.Pins {
+				if pin.Source.Kind != artifact.CI || pin.Source.ID != a.ID || pin.Output != pin.Input || pin.Source.Revision == "" {
+					return ErrInvalid
+				}
+			}
 		}
 		n.Phase = Success
 		a.Outputs = out.Clone()
