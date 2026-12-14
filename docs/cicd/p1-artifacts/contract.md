@@ -69,3 +69,7 @@ POST `/api/v2/apps/shop/artifact-registrations`，请求头 `Idempotency-Key: re
 ## 按名取回（[P1-06](https://github.com/opsre/gos/issues/33)）
 
 BuildOutputs 在应用范围检查 artifact.view 后按尝试 ID 和名称集合精确读取 CI 产出；不取首条、不匹配外部批次。纯检查可声明空集合。重复名拒绝，缺少任一必需结果或仅有缺摘要声明时返回 ErrMissingOutput，不返回部分结果。取得制品 ID 并不表明已核验或允许部署。
+
+## 外部批次（[P1-07](https://github.com/opsre/gos/issues/34)）
+
+外部登记按应用和 batchId 固定原始导入人及 revision（如果提供）。同一导入人允许追加其他具名产出，不得修改既有声明。其他人不能借用该批次，需使用新批次。登记不写 CI 授权、不得自证可信、不能继承同摘要其他来源的核验。

@@ -32,7 +32,7 @@ func fingerprint(data []byte) string {
 func (r *ArtifactRegistry) insertOnce(ctx context.Context, tx *sql.Tx, stmt string, args ...any) error {
 	switch r.driver {
 	case "mysql":
-		stmt += " ON DUPLICATE KEY UPDATE id=id"
+		stmt += " ON DUPLICATE KEY UPDATE application_id=application_id"
 	case "sqlite":
 		stmt += " ON CONFLICT DO NOTHING"
 	default:
@@ -117,6 +117,11 @@ func (r *ArtifactRegistry) register(ctx context.Context, tx *sql.Tx, req artifac
 		}
 		return stored, nil
 	}
+	if req.Source.Kind == artifact.External {
+		if err := r.claimImport(ctx, tx, req, now); err != nil {
+			return artifact.Receipt{}, err
+		}
+	}
 	for _, o := range req.Outputs {
 		row, err := r.registerOutput(ctx, tx, req, o, result.ID, now)
 		if err != nil {
@@ -130,6 +135,26 @@ func (r *ArtifactRegistry) register(ctx context.Context, tx *sql.Tx, req artifac
 	}
 	_, err = tx.ExecContext(ctx, "UPDATE artifact_registration SET receipt_json=? WHERE id=?", string(encoded), result.ID)
 	return result, err
+}
+
+// An import batch belongs to its original operator and revision. Do not
+// allow a second uploader to append a new output to someone else's batch.
+func (r *ArtifactRegistry) claimImport(ctx context.Context, tx *sql.Tx, req artifact.Registration, now int64) error {
+	err := r.insertOnce(ctx, tx, `INSERT INTO artifact_import (application_id,batch_id,actor_id,revision,created_at)
+ VALUES (?,?,?,?,?)`, req.ApplicationID, req.Source.ID, req.ActorID, req.Source.Revision, now)
+	if err != nil {
+		return err
+	}
+	var actor, revision string
+	err = tx.QueryRowContext(ctx, r.current(`SELECT actor_id,revision FROM artifact_import
+ WHERE application_id=? AND batch_id=?`), req.ApplicationID, req.Source.ID).Scan(&actor, &revision)
+	if err != nil {
+		return err
+	}
+	if actor != req.ActorID || revision != req.Source.Revision {
+		return artifact.ErrConflict
+	}
+	return nil
 }
 
 func (r *ArtifactRegistry) resolveLocation(ctx context.Context, tx *sql.Tx, key artifact.ContentKey, l artifact.Location, now int64) (string, string, error) {

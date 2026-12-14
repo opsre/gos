@@ -177,3 +177,40 @@ func TestArtifactBuildOutputs(t *testing.T) {
 		t.Fatal(err)
 	}
 }
+
+func TestExternalArtifactRegistration(t *testing.T) {
+	router, s, repo, db := artifactTestAPI(t)
+	body := `{"source":{"kind":"external","batchId":"batch-1"},"outputs":[
+ {"name":"app","type":"file","format":"jar","repositoryId":"packages","objectKey":"42/app.jar"},
+ {"name":"image","type":"image","repositoryId":"images","path":"shop/app","digest":"sha256:` + strings.Repeat("a", 64) + `"}]}`
+	post := func(key, b string, status int) string { return artifactPOST(t, router, "shop", "test", key, b, status) }
+	post("import", body, 403)
+	s.permission = "artifact.import"
+	post("import", strings.Replace(body, `"batchId"`, `"attemptId":"spoof","batchId"`, 1), 400)
+	first := post("import", body, 200)
+	if post("import", body, 200) != first {
+		t.Fatal("replay changed response")
+	}
+	var got ArtifactRegistrationResponse
+	if err := json.Unmarshal([]byte(first), &got); err != nil {
+		t.Fatal(err)
+	}
+	claim := got.Outputs["app"]
+	if claim.ArtifactID != "" || claim.State != "missing_digest" || got.Outputs["image"].State != "pending" {
+		t.Fatal(got)
+	}
+	orig, err := repo.GetOrigin(t.Context(), "shop", claim.OriginID)
+	if err != nil || orig.Source.Kind != artifact.External || orig.Source.ID != "batch-1" || orig.ActorID != "bot" {
+		t.Fatal(orig, err)
+	}
+	post("new", body, 200)
+	s.actor.ID = "other"
+	post("reassign", strings.Replace(body, `"name":"app"`, `"name":"new"`, 1), 409)
+	var n int
+	if err := db.QueryRow("SELECT count(*) FROM artifact_attempt").Scan(&n); err != nil || n != 0 {
+		t.Fatal("fake CI attempt", n, err)
+	}
+	if err := db.QueryRow("SELECT count(*) FROM artifact_origin").Scan(&n); err != nil || n != 2 {
+		t.Fatal("unexpected origins", n, err)
+	}
+}

@@ -41,6 +41,14 @@ func (r *ArtifactRegistry) InitSchema(ctx context.Context) error {
 }
 
 var artifactSchema = []string{
+	`CREATE TABLE IF NOT EXISTS artifact_import (
+ application_id VARCHAR(64) NOT NULL,
+ batch_id VARCHAR(128) NOT NULL,
+ actor_id VARCHAR(64) NOT NULL,
+ revision VARCHAR(128) NOT NULL,
+ created_at BIGINT NOT NULL,
+ PRIMARY KEY (application_id,batch_id)
+)`,
 	`CREATE TABLE IF NOT EXISTS artifact_attempt (
  application_id VARCHAR(64) NOT NULL,
  attempt_id VARCHAR(128) NOT NULL,
