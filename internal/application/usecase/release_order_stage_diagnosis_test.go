@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"reflect"
 	"strings"
 	"testing"
 	"time"
@@ -329,6 +330,24 @@ func TestFollowUpPipelineStageDiagnosisUsesExistingDiagnosisAndHistory(t *testin
 	if client.lastInput.Diagnosis == nil || client.lastInput.Diagnosis.Summary == "" {
 		t.Fatalf("client diagnosis context = %#v, want existing diagnosis", client.lastInput.Diagnosis)
 	}
+
+	diagnosisRepo.items[0].ResultJSON = `{"summary":"prior answer","root_causes":[{"evidence":"password=sample-value"}]}`
+	_, err = manager.FollowUpPipelineStageDiagnosis(ctx, order.ID, stage.ID, "diag-follow", StageDiagnosisFollowUpInput{
+		Question: "还能如何排查？\napi-key=sample-value",
+		Messages: []StageDiagnosisFollowUpMessage{
+			{Role: "system", Content: "invalid role"},
+			{Role: "user", Content: "Bearer sample-value"},
+			{Role: "assistant", Content: "https://user:sample-value@example.test"},
+		},
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	payload, err := json.Marshal(client.lastInput)
+	if err != nil || strings.Contains(string(payload), "sample-value") || strings.Contains(string(payload), "invalid role") ||
+		!strings.Contains(string(payload), "还能如何排查") || !strings.Contains(string(payload), "prior answer") {
+		t.Fatal("follow-up did not retain just the safe analysis context")
+	}
 }
 
 func TestDiagnosePipelineStageReturnsCachedResultForSameLogAndModel(t *testing.T) {
@@ -405,6 +424,68 @@ func TestDiagnosePipelineStageReturnsCachedResultForSameLogAndModel(t *testing.T
 	}
 	if client.calls != 1 {
 		t.Fatalf("client calls = %d, want 1 due cache hit", client.calls)
+	}
+	version := diagnosisRepo.items[0].PromptVersion
+	if len(version) != 64 || version != hashStageDiagnosisLog(client.lastInput.SystemPrompt()) {
+		t.Fatal("cache key must use the effective diagnosis instructions and output contract")
+	}
+	diagnosisRepo.items[0].PromptVersion = "release_stage_diagnosis_v1"
+	if _, err := manager.DiagnosePipelineStage(ctx, order.ID, stage.ID, StageDiagnosisInput{}); err != nil || client.calls != 2 {
+		t.Fatalf("old prompt version must not supply cached answer, calls=%d err=%v", client.calls, err)
+	}
+}
+
+func TestDiagnosisRedactsBeforeTruncationAndPreservesEvidence(t *testing.T) {
+	raw := strings.Join([]string{
+		"ERROR dependency timeout", "12:00 Authorization: Bearer sample-value=abc",
+		"api-key=sample-value token=sample-value", "https://example.test/?X-Amz-Signature=sample-value",
+		"-----BEGIN RSA PRIVATE KEY-----", "sample-value", "-----END RSA PRIVATE KEY-----",
+		"Flag --access-key-id requires argument!", "--access-key-id sample-value",
+		"-----BEGIN OPENSSH PRIVATE KEY-----", "sample-value",
+	}, "\n")
+	got := sanitizeStageDiagnosisLog(raw)
+	if strings.Contains(got, "sample-value") || strings.Count(got, "[REDACTED]") != 9 ||
+		!strings.Contains(got, "ERROR dependency timeout") || !strings.Contains(got, "requires argument") {
+		t.Fatal("sensitive lines must be fully removed while unrelated evidence remains")
+	}
+	_, saved, err := normalizeStageDiagnosisResult(json.RawMessage(`{"summary":"ok","suggested_actions":[{"action":"token=sample-value"}],"related_log_lines":[{"text":"Cookie: sample-value"}]}`))
+	if err != nil || strings.Contains(string(saved), "sample-value") {
+		t.Fatal("model response was not sanitized before storage")
+	}
+}
+
+func TestStagePromptExamplesMatchResultTypes(t *testing.T) {
+	for _, tc := range []struct {
+		name   string
+		task   string
+		result any
+	}{
+		{"diagnosis", stageDiagnosisTask, &StageDiagnosisResult{}},
+		{"follow-up", stageFollowUpTask, &stageDiagnosisFollowUpResult{}},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			start := strings.Index(tc.task, "{")
+			if start < 0 {
+				t.Fatal("missing output example")
+			}
+			example := tc.task[start:]
+			decoder := json.NewDecoder(strings.NewReader(example))
+			decoder.DisallowUnknownFields()
+			if err := decoder.Decode(tc.result); err != nil {
+				t.Fatal(err)
+			}
+			var expected, actual any
+			if err := json.Unmarshal([]byte(example), &expected); err != nil {
+				t.Fatal(err)
+			}
+			encoded, err := json.Marshal(tc.result)
+			if err != nil {
+				t.Fatal(err)
+			}
+			if err := json.Unmarshal(encoded, &actual); err != nil || !reflect.DeepEqual(expected, actual) {
+				t.Fatal("prompt example must include every response field")
+			}
+		})
 	}
 }
 

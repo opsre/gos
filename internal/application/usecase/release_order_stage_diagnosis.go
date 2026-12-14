@@ -13,25 +13,6 @@ import (
 	domain "gos/internal/domain/release"
 )
 
-const defaultStageDiagnosisPromptVersion = "release_stage_diagnosis_v1"
-
-const stageDiagnosisOutputSchema = `{
-  "summary": "一句话说明最可能的失败原因",
-  "severity": "error|warning|info",
-  "confidence": 0.0,
-  "root_causes": [{"category": "credential|network|script|dependency|environment|unknown", "title": "原因标题", "evidence": "依据", "confidence": 0.0}],
-  "suggested_actions": [{"priority": "high|medium|low", "action": "处理动作", "owner_hint": "建议处理角色"}],
-  "related_log_lines": [{"line_hint": "日志位置或关键词", "text": "相关日志"}],
-  "needs_human_review": true
-}`
-
-const stageDiagnosisFollowUpOutputSchema = `{
-  "answer": "直接回答用户追问，结合已有诊断和阶段日志给出可执行分析",
-  "related_log_lines": [{"line_hint": "日志位置或关键词", "text": "相关日志"}],
-  "suggested_actions": [{"priority": "high|medium|low", "action": "处理动作", "owner_hint": "建议处理角色"}],
-  "needs_human_review": true
-}`
-
 type AIModelClientFactory interface {
 	NewClient(config aidomain.ModelConfig) (AIModelClient, error)
 }
@@ -49,7 +30,6 @@ type AIChatInput struct {
 	ReleaseOrder AIChatReleaseOrder       `json:"release_order"`
 	Pipeline     AIChatPipeline           `json:"pipeline"`
 	Log          AIChatLog                `json:"log"`
-	Rules        AIChatRules              `json:"rules"`
 	Diagnosis    *StageDiagnosisResult    `json:"diagnosis,omitempty"`
 	Question     string                   `json:"question,omitempty"`
 	Conversation []StageDiagnosisChatTurn `json:"conversation,omitempty"`
@@ -81,11 +61,6 @@ type AIChatLog struct {
 	Truncated  bool   `json:"truncated"`
 	Strategy   string `json:"strategy"`
 	Content    string `json:"content"`
-}
-
-type AIChatRules struct {
-	Language     string `json:"language"`
-	OutputSchema string `json:"output_schema"`
 }
 
 type StageDiagnosisResult struct {
@@ -351,9 +326,8 @@ func (uc *ReleaseOrderManager) FollowUpPipelineStageDiagnosis(
 	excerpt, truncated := extractStageDiagnosisLogExcerpt(sanitized, 60000, 1200)
 	diagnosisOutput := toStageDiagnosisOutput(diagnosis)
 	chatInput := buildStageDiagnosisChatInput(order, stage, stageLog, logHash, sanitized, excerpt, truncated)
-	chatInput.Rules.OutputSchema = stageDiagnosisFollowUpOutputSchema
 	chatInput.Diagnosis = &diagnosisOutput.Result
-	chatInput.Question = question
+	chatInput.Question = sanitizeStageDiagnosisLog(question)
 	chatInput.Conversation = normalizeStageDiagnosisConversation(input.Messages)
 
 	client, err := uc.aiClientFactory.NewClient(model)
@@ -372,7 +346,7 @@ func (uc *ReleaseOrderManager) FollowUpPipelineStageDiagnosis(
 		return StageDiagnosisFollowUpOutput{}, fmt.Errorf("%w: invalid ai follow-up json", ErrInvalidInput)
 	}
 	return StageDiagnosisFollowUpOutput{
-		Question:         question,
+		Question:         chatInput.Question,
 		Answer:           result.Answer,
 		RelatedLogLines:  result.RelatedLogLines,
 		SuggestedActions: result.SuggestedActions,
@@ -394,8 +368,8 @@ func buildStageDiagnosisChatInput(
 		ReleaseOrder: AIChatReleaseOrder{
 			ID:              order.ID,
 			OrderNo:         order.OrderNo,
-			ApplicationName: order.ApplicationName,
-			EnvCode:         order.EnvCode,
+			ApplicationName: sanitizeStageDiagnosisLog(order.ApplicationName),
+			EnvCode:         sanitizeStageDiagnosisLog(order.EnvCode),
 			OperationType:   string(order.OperationType),
 			TriggerType:     string(order.TriggerType),
 		},
@@ -404,9 +378,9 @@ func buildStageDiagnosisChatInput(
 			Provider:       stage.ExecutorType,
 			ExecutionID:    stage.ExecutionID,
 			StageID:        stage.ID,
-			StageName:      firstNonEmpty(stageLog.StageName, stage.StageName),
+			StageName:      sanitizeStageDiagnosisLog(firstNonEmpty(stageLog.StageName, stage.StageName)),
 			StageStatus:    string(stage.Status),
-			RawStatus:      firstNonEmpty(stageLog.RawStatus, stage.RawStatus),
+			RawStatus:      sanitizeStageDiagnosisLog(firstNonEmpty(stageLog.RawStatus, stage.RawStatus)),
 			DurationMillis: stage.DurationMillis,
 		},
 		Log: AIChatLog{
@@ -416,38 +390,7 @@ func buildStageDiagnosisChatInput(
 			Strategy:   "error_context_and_tail",
 			Content:    excerpt,
 		},
-		Rules: AIChatRules{
-			Language:     "zh-CN",
-			OutputSchema: stageDiagnosisOutputSchema,
-		},
 	}
-}
-
-func sanitizeStageDiagnosisLog(raw string) string {
-	lines := strings.Split(raw, "\n")
-	for i, line := range lines {
-		lower := strings.ToLower(line)
-		if strings.Contains(lower, "password") ||
-			strings.Contains(lower, "token") ||
-			strings.Contains(lower, "secret") ||
-			strings.Contains(lower, "authorization") ||
-			strings.Contains(lower, "cookie") ||
-			strings.Contains(lower, "api_key") ||
-			strings.Contains(lower, "apikey") {
-			lines[i] = maskSensitiveLogLine(line)
-		}
-	}
-	return strings.Join(lines, "\n")
-}
-
-func maskSensitiveLogLine(line string) string {
-	if idx := strings.Index(line, "="); idx >= 0 {
-		return line[:idx+1] + "***"
-	}
-	if idx := strings.Index(line, ":"); idx >= 0 {
-		return line[:idx+1] + " ***"
-	}
-	return "[REDACTED]"
 }
 
 func hashStageDiagnosisLog(value string) string {
@@ -565,6 +508,7 @@ func normalizeStageDiagnosisResult(raw json.RawMessage) (StageDiagnosisResult, j
 		result.Summary = "AI 已返回诊断结果，但未提供明确结论"
 		result.NeedsHumanReview = true
 	}
+	redactDiagnosisResult(&result)
 	normalized, err := json.Marshal(result)
 	if err != nil {
 		return StageDiagnosisResult{}, nil, err
@@ -607,6 +551,8 @@ func normalizeStageDiagnosisFollowUpResult(raw json.RawMessage) (stageDiagnosisF
 	if result.Answer == "" {
 		return stageDiagnosisFollowUpResult{}, fmt.Errorf("answer is required")
 	}
+	result.Answer = sanitizeStageDiagnosisLog(result.Answer)
+	redactDiagnosisDetails(result.SuggestedActions, result.RelatedLogLines)
 	return result, nil
 }
 
@@ -624,7 +570,7 @@ func normalizeStageDiagnosisConversation(messages []StageDiagnosisFollowUpMessag
 		if role != "user" && role != "assistant" {
 			continue
 		}
-		content := strings.TrimSpace(message.Content)
+		content := sanitizeStageDiagnosisLog(strings.TrimSpace(message.Content))
 		if content == "" {
 			continue
 		}

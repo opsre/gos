@@ -10,5 +10,6 @@
 | 存储、迁移、回退 | [数据库](database.md) |
 | HTTP、MCP 与参数 | [接口](api.md) |
 | 身份、密钥与日志 | [安全](security.md) |
+| 模型输入、输出与缓存 | [AI 诊断提示词](ai-prompts.md) |
 | 回归、构建与交付 | [测试](testing.md) · [Git](git.md) |
 | 手册、计划与归档 | [文档](documentation.md) |

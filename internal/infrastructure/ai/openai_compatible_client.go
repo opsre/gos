@@ -75,7 +75,7 @@ func (c *OpenAICompatibleClient) DiagnoseStageLog(ctx context.Context, input use
 		"messages": []map[string]string{
 			{
 				"role":    "system",
-				"content": "你是发布平台的 Jenkins 阶段日志诊断助手。必须严格按用户输入 rules.output_schema 的字段返回一个 JSON object；不要包裹 diagnosis 字段，不要输出 Markdown，不要添加 schema 外的顶层字段。",
+				"content": input.SystemPrompt(),
 			},
 			{
 				"role":    "user",
@@ -101,22 +101,25 @@ func (c *OpenAICompatibleClient) DiagnoseStageLog(ctx context.Context, input use
 	}
 	req, err := http.NewRequestWithContext(reqCtx, http.MethodPost, c.baseURL+"/chat/completions", bytes.NewReader(body))
 	if err != nil {
-		return nil, err
+		return nil, fmt.Errorf("invalid ai model request")
 	}
 	req.Header.Set("Content-Type", "application/json")
 	req.Header.Set("Authorization", "Bearer "+c.apiKey)
 
 	resp, err := c.httpClient.Do(req)
 	if err != nil {
-		return nil, err
+		if reqCtx.Err() != nil {
+			return nil, reqCtx.Err()
+		}
+		return nil, fmt.Errorf("ai model request failed")
 	}
 	defer resp.Body.Close()
+	if resp.StatusCode < 200 || resp.StatusCode >= 300 {
+		return nil, fmt.Errorf("ai model request failed: status %d", resp.StatusCode)
+	}
 	respBody, err := io.ReadAll(io.LimitReader(resp.Body, 4*1024*1024))
 	if err != nil {
 		return nil, err
-	}
-	if resp.StatusCode < 200 || resp.StatusCode >= 300 {
-		return nil, fmt.Errorf("ai model request failed: status %d: %s", resp.StatusCode, string(respBody))
 	}
 
 	var parsed struct {

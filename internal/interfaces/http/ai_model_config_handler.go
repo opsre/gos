@@ -208,7 +208,6 @@ func sampleAIModelTestInput() usecase.AIChatInput {
 		ReleaseOrder: usecase.AIChatReleaseOrder{ID: "test", OrderNo: "TEST", ApplicationName: "test", EnvCode: "test", OperationType: "deploy", TriggerType: "manual"},
 		Pipeline:     usecase.AIChatPipeline{Scope: "ci", Provider: "jenkins", StageID: "stage-test", StageName: "Test", StageStatus: "failed", RawStatus: "FAILED"},
 		Log:          usecase.AIChatLog{Hash: "test", TotalChars: 16, Strategy: "test", Content: "ERROR test log"},
-		Rules:        usecase.AIChatRules{Language: "zh-CN", OutputSchema: "release_stage_diagnosis_v1"},
 	}
 }
 
