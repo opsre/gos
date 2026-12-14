@@ -44,19 +44,34 @@ func newID(prefix string) string {
 }
 
 func (s Service) Create(ctx context.Context, u user.User, req d.Request) (d.Order, error) {
-	if s.Store == nil || !d.ValidID(req.Key) || req.Mode != d.Full {
+	if s.Store == nil || !d.ValidID(req.Key) || req.Mode != d.Full && req.Mode != d.BuildOnly {
 		return d.Order{}, d.ErrInvalid
 	}
 	if err := s.Gate.authorize(ctx, u, Create, req.Target); err != nil {
 		return d.Order{}, err
 	}
-	if !d.ValidID(req.Revision) || len(req.Outputs) == 0 || len(req.Outputs) > 100 {
+	if !d.ValidID(req.Revision) || len(req.Outputs) > 100 {
 		return d.Order{}, d.ErrInvalid
 	}
 	if err := s.Gate.authorize(ctx, u, Build, req.Target); err != nil {
 		return d.Order{}, err
 	}
 	req.Outputs = slices.Sorted(slices.Values(req.Outputs))
+	for i, name := range req.Outputs {
+		if !d.ValidID(name) || i > 0 && req.Outputs[i-1] == name {
+			return d.Order{}, d.ErrInvalid
+		}
+	}
+	if req.Mode == d.BuildOnly {
+		if len(req.Selections) != 0 || req.Config != "" {
+			return d.Order{}, d.ErrInvalid
+		}
+		req.Selections = nil
+		return s.create(ctx, u, req)
+	}
+	if len(req.Outputs) == 0 {
+		return d.Order{}, d.ErrInvalid
+	}
 	if err := s.Gate.authorize(ctx, u, Deploy, req.Target); err != nil {
 		return d.Order{}, err
 	}
@@ -71,6 +86,10 @@ func (s Service) Create(ctx context.Context, u user.User, req d.Request) (d.Orde
 	if err != nil {
 		return d.Order{}, err
 	}
+	return s.create(ctx, u, req)
+}
+
+func (s Service) create(ctx context.Context, u user.User, req d.Request) (d.Order, error) {
 	now := time.Now().UTC()
 	return s.Store.Create(ctx, d.Order{ID: newID("order"), Version: 1, Owner: u.ID, Request: req, State: d.Created, CreatedAt: now, UpdatedAt: now})
 }

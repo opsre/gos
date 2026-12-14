@@ -13,7 +13,7 @@ func (s Service) Build(ctx context.Context, u user.User, app, id string) (d.Orde
 	if err != nil {
 		return d.Order{}, err
 	}
-	if o.State != d.Created || o.Request.Mode != d.Full || s.Builder == nil || u.ID != o.Owner {
+	if o.State != d.Created || (o.Request.Mode != d.Full && o.Request.Mode != d.BuildOnly) || s.Builder == nil || u.ID != o.Owner {
 		return d.Order{}, d.ErrConflict
 	}
 	o.Attempt = newID("attempt")
@@ -28,7 +28,27 @@ func (s Service) Build(ctx context.Context, u user.User, app, id string) (d.Orde
 	if !r.Succeeded {
 		return s.save(ctx, o, d.Failed)
 	}
-	return s.save(ctx, o, d.Built)
+	o, err = s.save(ctx, o, d.Built)
+	if err != nil || o.Request.Mode != d.BuildOnly {
+		return o, err
+	}
+	return s.FinishBuild(ctx, u, app, id)
+}
+
+// FinishBuild can be repeated while waiting for a late registration. It never
+// invokes the producer a second time or starts a deployment.
+func (s Service) FinishBuild(ctx context.Context, u user.User, app, id string) (d.Order, error) {
+	o, err := s.load(ctx, u, app, id, Build)
+	if err != nil {
+		return d.Order{}, err
+	}
+	if o.State != d.Built || o.Request.Mode != d.BuildOnly || u.ID != o.Owner {
+		return d.Order{}, d.ErrConflict
+	}
+	if _, err = s.outputs(ctx, u, o); err != nil {
+		return o, err
+	}
+	return s.save(ctx, o, d.Succeeded)
 }
 
 func (s Service) unknown(ctx context.Context, o d.Order) (d.Order, error) {
@@ -44,12 +64,11 @@ func (s Service) Prepare(ctx context.Context, u user.User, app, id string) (d.Or
 	if err != nil {
 		return d.Order{}, err
 	}
-	if o.State != d.Built || o.Owner != u.ID {
+	if o.State != d.Built || o.Request.Mode != d.Full || o.Owner != u.ID {
 		return d.Order{}, d.ErrConflict
 	}
 	req := o.Request
-	result := BuildResult{ApplicationID: app, AttemptID: o.Attempt, Revision: req.Revision, Succeeded: true}
-	results, err := ResolveBuild(ctx, s.Gate.Catalog, u, app, o.Attempt, req.Revision, req.Outputs, result)
+	results, err := s.outputs(ctx, u, o)
 	if err != nil {
 		return d.Order{}, err
 	}

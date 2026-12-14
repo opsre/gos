@@ -8,10 +8,17 @@ import (
 	"slices"
 
 	"gos/internal/domain/artifact"
+	d "gos/internal/domain/delivery"
 	"gos/internal/domain/user"
 )
 
 var ErrBuild = errors.New("missing or unsuccessful build attempt")
+
+func (s Service) outputs(ctx context.Context, u user.User, o d.Order) (map[string]artifact.Origin, error) {
+	r := o.Request
+	result := BuildResult{ApplicationID: r.Target.App, AttemptID: o.Attempt, Revision: r.Revision, Succeeded: o.State == d.Built || o.State == d.Succeeded}
+	return ResolveBuild(ctx, s.Gate.Catalog, u, r.Target.App, o.Attempt, r.Revision, r.Outputs, result)
+}
 
 type BuildResult struct {
 	ApplicationID string
