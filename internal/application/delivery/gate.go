@@ -4,6 +4,7 @@ import (
 	"cmp"
 	"context"
 	"errors"
+	"reflect"
 	"slices"
 
 	"gos/internal/application/usecase"
@@ -109,6 +110,28 @@ func (g Gate) freeze(ctx context.Context, u user.User, t d.Target, config string
 			return d.Snapshot{}, ErrUnavailable
 		}
 		s.Pins = append(s.Pins, pin)
+	}
+	// Reading later inputs may take time. Recheck the whole set after I/O:
+	// expiration or revocation of an earlier item must block the batch.
+	if err := g.authorize(ctx, u, Deploy, t); err != nil {
+		return d.Snapshot{}, err
+	}
+	current, err := g.rules(ctx, t)
+	if err != nil {
+		return d.Snapshot{}, err
+	}
+	if !reflect.DeepEqual(current, r) {
+		return d.Snapshot{}, ErrChanged
+	}
+	for _, pin := range s.Pins {
+		o, err := g.Catalog.EligibleOrigin(ctx, u, t.App, pin.OriginID)
+		if err != nil {
+			return d.Snapshot{}, err
+		}
+		live, err := d.PinOrigin(t.App, spec[pin.Input], o)
+		if err != nil || live != pin {
+			return d.Snapshot{}, ErrChanged
+		}
 	}
 	return s, nil
 }
