@@ -138,4 +138,5 @@ type Registry interface {
 	Register(context.Context, Registration) (Receipt, error)
 	GetOrigin(context.Context, string, string) (Origin, error)
 	FindOutput(context.Context, OriginKey) (Origin, error)
+	ListOrigins(ctx context.Context, appID, artifactID, after string, limit int) ([]Origin, error)
 }

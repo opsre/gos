@@ -338,6 +338,32 @@ definitions:
       updated_at:
         type: string
     type: object
+  internal_interfaces_http.ArtifactOriginResponse:
+    properties:
+      actorId:
+        type: string
+      artifactId:
+        type: string
+      createdAt:
+        type: string
+      id:
+        type: string
+      locationId:
+        type: string
+      output:
+        $ref: '#/definitions/internal_interfaces_http.ArtifactOutputRequest'
+      source:
+        $ref: '#/definitions/internal_interfaces_http.ArtifactSourceRequest'
+    type: object
+  internal_interfaces_http.ArtifactOriginsPage:
+    properties:
+      items:
+        items:
+          $ref: '#/definitions/internal_interfaces_http.ArtifactOriginResponse'
+        type: array
+      next:
+        type: string
+    type: object
   internal_interfaces_http.ArtifactOutputRequest:
     properties:
       digest:
@@ -2880,6 +2906,70 @@ paths:
               type: string
             type: object
       summary: 登记具名制品（仅登记，不触发部署）
+      tags:
+      - ArtifactsV2
+  /api/v2/apps/{app}/artifacts/{id}/origins:
+    get:
+      parameters:
+      - description: 应用 ID
+        in: path
+        name: app
+        required: true
+        type: string
+      - description: 制品 ID
+        in: path
+        name: id
+        required: true
+        type: string
+      - description: 上一页 next
+        in: query
+        name: after
+        type: string
+      - default: 20
+        description: 每页数量
+        in: query
+        maximum: 100
+        minimum: 1
+        name: limit
+        type: integer
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/internal_interfaces_http.ArtifactOriginsPage'
+        "400":
+          description: Bad Request
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "401":
+          description: Unauthorized
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "403":
+          description: Forbidden
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "404":
+          description: Not Found
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "500":
+          description: Internal Server Error
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+      summary: 按制品 ID 追溯产出、版本声明与位置
       tags:
       - ArtifactsV2
   /app-release-states/summaries:

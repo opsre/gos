@@ -5,6 +5,8 @@ import (
 	"errors"
 	"io"
 	"net/http"
+	"strconv"
+	"time"
 
 	"github.com/gin-gonic/gin"
 
@@ -20,6 +22,7 @@ func NewArtifactHandler(manager *usecase.ArtifactManager) *ArtifactHandler {
 
 func (h *ArtifactHandler) RegisterRoutes(router gin.IRouter) {
 	router.POST("/api/v2/apps/:app/artifact-registrations", h.Register)
+	router.GET("/api/v2/apps/:app/artifacts/:id/origins", h.Origins)
 }
 
 type ArtifactRegistrationRequest struct {
@@ -160,4 +163,70 @@ func writeArtifactError(c *gin.Context, err error) {
 	default:
 		c.JSON(500, gin.H{"error": "artifact operation failed"})
 	}
+}
+
+type ArtifactOriginResponse struct {
+	ID         string                `json:"id"`
+	ArtifactID string                `json:"artifactId"`
+	LocationID string                `json:"locationId"`
+	ActorID    string                `json:"actorId"`
+	Source     ArtifactSourceRequest `json:"source"`
+	Output     ArtifactOutputRequest `json:"output"`
+	CreatedAt  string                `json:"createdAt"`
+}
+
+type ArtifactOriginsPage struct {
+	Items []ArtifactOriginResponse `json:"items"`
+	Next  string                   `json:"next,omitempty"`
+}
+
+func toOriginResponse(o artifact.Origin) ArtifactOriginResponse {
+	src := ArtifactSourceRequest{Kind: string(o.Source.Kind), Revision: o.Source.Revision}
+	if o.Source.Kind == artifact.CI {
+		src.AttemptID = o.Source.ID
+	} else {
+		src.BatchID = o.Source.ID
+	}
+	d := o.Output
+	item := ArtifactOutputRequest{Name: d.Name, Type: string(d.Kind), RepositoryID: d.Location.RepositoryID, Version: d.Version}
+	if d.Kind == artifact.Image {
+		item.Platform, item.Path, item.Digest = d.Platform, d.Location.Path, "sha256:"+d.SHA256
+	} else {
+		item.ObjectKey, item.ObjectVersion, item.Format, item.SHA256, item.SizeBytes = d.Location.Path, d.Location.ObjectVersion, d.Format, d.SHA256, d.SizeBytes
+	}
+	return ArtifactOriginResponse{ID: o.ID, ArtifactID: o.ArtifactID, LocationID: o.LocationID, ActorID: o.ActorID, Source: src, Output: item, CreatedAt: o.CreatedAt.UTC().Format(time.RFC3339Nano)}
+}
+
+// Origins godoc
+// @Summary 按制品 ID 追溯产出、版本声明与位置
+// @Tags ArtifactsV2
+// @Produce json
+// @Param app path string true "应用 ID"
+// @Param id path string true "制品 ID"
+// @Param after query string false "上一页 next"
+// @Param limit query int false "每页数量" minimum(1) maximum(100) default(20)
+// @Success 200 {object} ArtifactOriginsPage
+// @Failure 400,401,403,404,500 {object} map[string]string
+// @Router /api/v2/apps/{app}/artifacts/{id}/origins [get]
+func (h *ArtifactHandler) Origins(c *gin.Context) {
+	actor, ok := getCurrentUser(c)
+	if !ok {
+		c.JSON(http.StatusUnauthorized, gin.H{"error": "unauthorized"})
+		return
+	}
+	limit, err := strconv.Atoi(c.DefaultQuery("limit", "20"))
+	if err != nil {
+		writeArtifactError(c, artifact.ErrInvalid)
+		return
+	}
+	items, next, err := h.manager.Origins(c.Request.Context(), actor, c.Param("app"), c.Param("id"), c.Query("after"), limit)
+	if err != nil {
+		writeArtifactError(c, err)
+		return
+	}
+	resp := ArtifactOriginsPage{Items: make([]ArtifactOriginResponse, 0, len(items)), Next: next}
+	for _, o := range items {
+		resp.Items = append(resp.Items, toOriginResponse(o))
+	}
+	c.JSON(http.StatusOK, resp)
 }

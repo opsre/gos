@@ -129,3 +129,23 @@ func (m *ArtifactManager) BuildOutputs(ctx context.Context, actor user.User, app
 	}
 	return out, nil
 }
+
+func (m *ArtifactManager) Origins(ctx context.Context, actor user.User, appID, id, after string, limit int) ([]artifact.Origin, string, error) {
+	if err := m.authorize(ctx, actor, appID, "artifact.view"); err != nil {
+		return nil, "", err
+	}
+	if id == "" || len(id) > 64 || len(after) > 64 || limit < 1 || limit > 100 {
+		return nil, "", artifact.ErrInvalid
+	}
+	items, err := m.registry.ListOrigins(ctx, appID, id, after, limit+1)
+	if err != nil {
+		return nil, "", err
+	}
+	if len(items) == 0 && after == "" {
+		return nil, "", artifact.ErrNotFound
+	}
+	if len(items) > limit {
+		return items[:limit], items[limit-1].ID, nil
+	}
+	return items, "", nil
+}

@@ -73,3 +73,7 @@ BuildOutputs 在应用范围检查 artifact.view 后按尝试 ID 和名称集合
 ## 外部批次（[P1-07](https://github.com/opsre/gos/issues/34)）
 
 外部登记按应用和 batchId 固定原始导入人及 revision（如果提供）。同一导入人允许追加其他具名产出，不得修改既有声明。其他人不能借用该批次，需使用新批次。登记不写 CI 授权、不得自证可信、不能继承同摘要其他来源的核验。
+
+## 追溯（[P1-08](https://github.com/opsre/gos/issues/35)）
+
+GET `/api/v2/apps/{app}/artifacts/{id}/origins` 需 artifact.view。按不透明来源 ID 稳定分页，limit 默认 20、最大 100；下一页传 after=上页 next，末页省略 next。items 保留登记时的来源、修订（若有）、操作者、产出声明、仓库位置和时间，不读取旧发布表、凭据或当前应用配置补全历史。版本标签与 revision 都是记录的声明，不是已经核验的证据。跨应用请求拒绝，范围内无此制品返回 404。

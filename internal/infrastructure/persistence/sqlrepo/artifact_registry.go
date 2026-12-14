@@ -261,3 +261,26 @@ func scanArtifactOrigin(row scanner) (artifact.Origin, error) {
 	item.CreatedAt = time.Unix(0, created).UTC()
 	return item, nil
 }
+
+// ListOrigins uses immutable origin IDs as a stable cursor. It never joins
+// release tables, mutable application settings or the credential store.
+func (r *ArtifactRegistry) ListOrigins(ctx context.Context, appID, artifactID, after string, limit int) ([]artifact.Origin, error) {
+	if appID == "" || artifactID == "" || limit < 1 || limit > 101 {
+		return nil, artifact.ErrInvalid
+	}
+	rows, err := r.db.QueryContext(ctx, selectArtifactOrigin+
+		" WHERE application_id=? AND artifact_id=? AND id>? ORDER BY id LIMIT ?", appID, artifactID, after, limit)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	out := make([]artifact.Origin, 0, limit)
+	for rows.Next() {
+		item, err := scanArtifactOrigin(rows)
+		if err != nil {
+			return nil, err
+		}
+		out = append(out, item)
+	}
+	return out, rows.Err()
+}

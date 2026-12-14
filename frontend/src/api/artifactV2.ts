@@ -37,3 +37,21 @@ export async function registerArtifacts(app: string, key: string, registration: 
   )
   return data
 }
+
+export interface ArtifactOrigin {
+  id: string
+  artifactId: string
+  locationId: string
+  actorId: string
+  source: Source
+  output: ArtifactOutput
+  createdAt: string
+}
+
+export async function getArtifactOrigins(app: string, id: string, after?: string, limit = 20) {
+  const { data } = await http.get<{ items: ArtifactOrigin[]; next?: string }>(
+    `/api/v2/apps/${encodeURIComponent(app)}/artifacts/${encodeURIComponent(id)}/origins`,
+    { params: { after, limit } },
+  )
+  return data
+}

@@ -214,3 +214,58 @@ func TestExternalArtifactRegistration(t *testing.T) {
 		t.Fatal("unexpected origins", n, err)
 	}
 }
+
+func TestArtifactOriginsHTTP(t *testing.T) {
+	router, s, r, _ := artifactTestAPI(t)
+	req := artifact.Registration{ApplicationID: "shop", ActorID: "bot", RequestKey: "key", Source: artifact.Source{Kind: artifact.CI, ID: "attempt", Revision: "rev-1"}, Outputs: []artifact.Output{
+		{Name: "server", Kind: artifact.Image, Location: artifact.Location{RepositoryID: "images", Path: "shop/server"}, Version: "old", SHA256: strings.Repeat("b", 64)},
+	}}
+	ci, err := r.Register(t.Context(), req)
+	if err != nil {
+		t.Fatal(err)
+	}
+	req.ActorID = "operator"
+	req.Source = artifact.Source{Kind: artifact.External, ID: "batch"}
+	req.Outputs[0].Version = "new"
+	req.Outputs[0].Location.RepositoryID = "mirror"
+	external, err := r.Register(t.Context(), req)
+	if err != nil {
+		t.Fatal(err)
+	}
+	id := ci.Results[0].ArtifactID
+	get := func(app, id, query string, want int) ArtifactOriginsPage {
+		t.Helper()
+		request := httptest.NewRequest("GET", "/api/v2/apps/"+app+"/artifacts/"+id+"/origins"+query, nil)
+		request.Header.Set("Authorization", "Bearer test")
+		w := httptest.NewRecorder()
+		router.ServeHTTP(w, request)
+		if w.Code != want {
+			t.Fatalf("got %d want %d: %s", w.Code, want, w.Body)
+		}
+		var page ArtifactOriginsPage
+		if want == 200 {
+			if err := json.Unmarshal(w.Body.Bytes(), &page); err != nil {
+				t.Fatal(err)
+			}
+		}
+		return page
+	}
+	get("shop", id, "", 403)
+	s.permission = "artifact.view"
+	get("other", id, "", 403)
+	get("shop", "unknown", "", 404)
+	get("shop", id, "?limit=101", 400)
+	first := get("shop", id, "?limit=1", 200)
+	if len(first.Items) != 1 || first.Next == "" {
+		t.Fatal(first)
+	}
+	last := get("shop", id, "?limit=1&after="+first.Next, 200)
+	if len(last.Items) != 1 || last.Next != "" {
+		t.Fatal(last)
+	}
+	byID := map[string]ArtifactOriginResponse{first.Items[0].ID: first.Items[0], last.Items[0].ID: last.Items[0]}
+	a, b := byID[ci.Results[0].OriginID], byID[external.Results[0].OriginID]
+	if a.Source.AttemptID != "attempt" || a.Source.Revision != "rev-1" || a.Output.Version != "old" || a.Output.RepositoryID != "images" || b.Source.BatchID != "batch" || b.ActorID != "operator" || b.Output.RepositoryID != "mirror" || b.Output.Version != "new" {
+		t.Fatalf("lost source snapshots: %+v", byID)
+	}
+}
