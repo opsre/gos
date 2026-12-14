@@ -1,0 +1,139 @@
+// Package artifact models content independently of release orders and CI vendors.
+package artifact
+
+import (
+	"context"
+	"errors"
+	"time"
+)
+
+var (
+	ErrInvalid  = errors.New("invalid artifact registration")
+	ErrConflict = errors.New("artifact registration conflict")
+	ErrNotFound = errors.New("artifact not found")
+)
+
+type Kind string
+
+const (
+	Image Kind = "image"
+	File  Kind = "file"
+)
+
+type SourceKind string
+
+const (
+	CI       SourceKind = "ci"
+	External SourceKind = "external"
+)
+
+// Source.ID is a producer attempt for CI or an import batch for external input.
+// A repository or a mutable branch is never a producer identity.
+type Source struct {
+	Kind     SourceKind
+	ID       string
+	Revision string
+}
+
+// ContentKey is application-scoped; SHA256 is lowercase hex for both kinds.
+type ContentKey struct {
+	ApplicationID string
+	Kind          Kind
+	SHA256        string
+}
+
+type OriginKey struct {
+	ApplicationID string
+	SourceKind    SourceKind
+	SourceID      string
+	Name          string
+}
+
+type Location struct {
+	RepositoryID  string
+	Path          string
+	ObjectVersion string
+}
+
+// Output is a declaration, not proof that the object exists or is trusted.
+type Output struct {
+	Name      string
+	Kind      Kind
+	Version   string
+	Location  Location
+	SHA256    string
+	Format    string
+	SizeBytes *int64
+	Platform  string
+}
+
+type Registration struct {
+	ApplicationID string
+	ActorID       string
+	RequestKey    string
+	Source        Source
+	Outputs       []Output
+}
+
+func (r Registration) OriginKey(name string) OriginKey {
+	return OriginKey{r.ApplicationID, r.Source.Kind, r.Source.ID, name}
+}
+
+func (o Output) ContentKey(app string) (ContentKey, bool) {
+	if o.SHA256 == "" {
+		return ContentKey{}, false
+	}
+	return ContentKey{app, o.Kind, o.SHA256}, true
+}
+
+type CheckState string
+
+const (
+	MissingDigest CheckState = "missing_digest"
+	Pending       CheckState = "pending"
+	Verified      CheckState = "verified"
+	Unavailable   CheckState = "unavailable"
+	Mismatch      CheckState = "mismatch"
+	Untrusted     CheckState = "untrusted"
+)
+
+// Receipt records the initial registration outcome, not current eligibility.
+type Receipt struct {
+	ID      string
+	Results []Result
+}
+
+type Result struct {
+	Name       string
+	OriginID   string
+	ArtifactID string
+	LocationID string
+	State      CheckState
+}
+
+// Origin preserves what the producer declared, even without an artifact ID.
+type Origin struct {
+	ID            string
+	ApplicationID string
+	ActorID       string
+	Source        Source
+	Output        Output
+	ArtifactID    string
+	LocationID    string
+	CreatedAt     time.Time
+}
+
+type Check struct {
+	ID         string
+	OriginID   string
+	LocationID string
+	State      CheckState
+	CheckedBy  string
+	CheckedAt  time.Time
+}
+
+// Registry is a trusted persistence boundary; callers must authorize before using it.
+type Registry interface {
+	Register(context.Context, Registration) (Receipt, error)
+	GetOrigin(context.Context, string, string) (Origin, error)
+}
