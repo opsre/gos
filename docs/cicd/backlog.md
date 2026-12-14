@@ -68,14 +68,14 @@
 | [P3-16](https://github.com/opsre/gos/issues/69) | 支持能力声明 | 查询、取消、恢复等按实现声明，不支持时明确拒绝 |
 | [P3-17](https://github.com/opsre/gos/issues/70) | 内置审批 | 批准、拒绝、撤销可审计 |
 | [P3-18](https://github.com/opsre/gos/issues/71) | 通知 | 按事件幂等投递并记录结果 |
-| [P3-19](https://github.com/opsre/gos/issues/72) | HTTP 请求（候选） | 先评审授权、目标限制、超时及脱敏 |
-| [P3-20](https://github.com/opsre/gos/issues/73) | 自定义脚本（候选） | 先评审隔离、最小权限、资源与执行限制 |
+| [P3-19](https://github.com/opsre/gos/issues/72) | HTTP 请求（暂缓，按需另启） | 先评审授权、目标限制、超时及脱敏 |
+| [P3-20](https://github.com/opsre/gos/issues/73) | 自定义脚本（暂缓，按需另启） | 先评审隔离、最小权限、资源与执行限制 |
 | [P3-21](https://github.com/opsre/gos/issues/74) | 能力调试 | 隔离测试契约、异常和实现替换，不调用真实发布环境 |
 | [P3-22](https://github.com/opsre/gos/issues/75) | 能力中心界面 | 可查看契约、适配器支持范围和绑定；受权限限制 |
 
 ## [P4 · 通用调度引擎](https://github.com/opsre/gos/milestone/5)
 
-前置：P3 适配契约。01–06 定义，07–14 调度，15–22 可靠性，23–28 业务接入。可靠性验证前不接生产任务。
+前置：[P3 常规任务验收](p3-capabilities/acceptance.md)。P3-19、20 暂缓，不阻塞本阶段。01–06 定义，07–14 调度，15–22 可靠性，23–28 业务接入。可靠性验证前不接生产任务。
 
 | 编号 | 任务 | 可核对的结果 |
 | --- | --- | --- |

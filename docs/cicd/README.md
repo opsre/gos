@@ -22,8 +22,8 @@
 | [P0](https://github.com/opsre/gos/milestone/1) | 10 | 架构与业务基线：提取发布场景、门禁和外部副作用，明确保留、重写与废弃边界。 |
 | [P1](https://github.com/opsre/gos/milestone/2) | 13 | 独立制品中心：按 v2 契约建立镜像、文件、具名多产出、外部登记和来源追溯。 |
 | [P2](https://github.com/opsre/gos/milestone/3) | 13 | 制品驱动发布：通过最小执行端口验证独立构建、选品部署、跨环境晋级与回滚（A1–A6）。 |
-| [P3](https://github.com/opsre/gos/milestone/4) | 22 | 能力中心与执行器：统一能力契约，接入原生 Jenkins Pipeline、GitOps + ArgoCD 及 GOS Agent。 |
+| [P3](https://github.com/opsre/gos/milestone/4) | 20（另 2 项暂缓） | 能力中心与执行器：统一能力契约，接入原生 Jenkins Pipeline、GitOps + ArgoCD 及 GOS Agent。 |
 | [P4](https://github.com/opsre/gos/milestone/5) | 28 | 通用调度引擎：编排依赖、持久化状态、故障恢复与防重复执行（A7）。 |
 | [P5](https://github.com/opsre/gos/milestone/6) | 15 | 平台整合与发布：完成 v2 入口、全量验收、单引擎切换和恢复演练，确认后再发布 v2.0.0。 |
 
-共 101 项。首个业务里程碑是 P2：同一次构建登记多个制品，独立选品部署、晋级和回滚，无须重跑构建。
+原计划 101 项，当前交付范围 99 项；HTTP 请求与自定义脚本保留原编号，按需再启动。首个业务里程碑是 P2：同一次构建登记多个制品，独立选品部署、晋级和回滚，无须重跑构建。
