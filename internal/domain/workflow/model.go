@@ -3,6 +3,7 @@ package workflow
 
 import (
 	"errors"
+
 	c "gos/internal/domain/capability"
 	d "gos/internal/domain/delivery"
 )
@@ -24,6 +25,9 @@ type Node struct {
 	ID         string
 	Target     d.Target
 	Capability c.Ref
+	Values     map[string]string
+	Pins       []d.Pin
+	Failure    FailurePolicy
 }
 
 // Start identifies one trigger, independent of the version it will execute.
