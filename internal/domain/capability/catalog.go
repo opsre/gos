@@ -11,6 +11,7 @@ import (
 type Catalog struct {
 	mu          sync.RWMutex
 	definitions map[Ref]Definition
+	retired     map[Ref]bool
 }
 
 func (c *Catalog) Publish(d Definition) error {
@@ -32,10 +33,30 @@ func (c *Catalog) Publish(d Definition) error {
 func (d Definition) clone() Definition { return d }
 
 func (c *Catalog) Lookup(ref Ref) (Definition, error) {
+	return c.lookup(ref, false)
+}
+
+// Historical is for read-only inspection, never for planning a new run.
+func (c *Catalog) Historical(ref Ref) (Definition, error) { return c.lookup(ref, true) }
+
+func (c *Catalog) Retire(ref Ref) error {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	if _, ok := c.definitions[ref]; !ok {
+		return ErrUnavailable
+	}
+	if c.retired == nil {
+		c.retired = map[Ref]bool{}
+	}
+	c.retired[ref] = true
+	return nil
+}
+
+func (c *Catalog) lookup(ref Ref, history bool) (Definition, error) {
 	c.mu.RLock()
 	defer c.mu.RUnlock()
 	d, ok := c.definitions[ref]
-	if !ok {
+	if !ok || !history && c.retired[ref] {
 		return Definition{}, ErrUnavailable
 	}
 	return d.clone(), nil
@@ -46,7 +67,7 @@ func (c *Catalog) List(category Category) []Definition {
 	defer c.mu.RUnlock()
 	result := []Definition{}
 	for _, d := range c.definitions {
-		if category == "" || category == d.Category {
+		if !c.retired[d.Ref] && (category == "" || category == d.Category) {
 			result = append(result, d.clone())
 		}
 	}
