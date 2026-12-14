@@ -52,6 +52,7 @@ type Run struct {
 	Nodes           map[string]*Progress
 	CancelRequested bool
 	Paused          bool
+	Notices         map[string]Notice
 }
 
 func (w Definition) index() (map[string]Node, error) {

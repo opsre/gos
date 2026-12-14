@@ -33,6 +33,7 @@ func (p Plan) Advance(r *Run) error {
 			n.Phase = p.nodes[id].evaluate(r)
 		}
 	}
+	r.collectNotices()
 	return nil
 }
 
