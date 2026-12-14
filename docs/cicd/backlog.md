@@ -50,28 +50,28 @@
 
 | 编号 | 任务 | 可核对的结果 |
 | --- | --- | --- |
-| P3-01 | 能力领域模型 | 区分能力、实现、执行器实例和内部步骤 |
-| P3-02 | 注册与分类 | 能按标识查询启用的能力及用途 |
-| P3-03 | 版本管理 | 既有运行引用固定版本，停用不改历史 |
-| P3-04 | 输入输出 Schema | 同一份定义可用于表单、API 与参数校验 |
-| P3-05 | 校验与参数映射 | 标准 Key、原生参数及制品引用可映射，冲突明确报错 |
-| P3-06 | 能力绑定 | 同能力可切换满足契约的实现，已运行实例不变 |
-| P3-07 | 权限与隔离 | 按应用、环境、实例与凭据引用授权 |
-| P3-08 | 统一 Executor 接口 | 明确提交、查询、终态和外部引用的语义 |
-| P3-09 | 执行器注册与发现 | 重复标识、实例不可用和未知类型有明确错误 |
-| P3-10 | Jenkins 适配 | 复用原生 Job，追踪队列到构建；内部 Stage 不当作独立可调度节点 |
-| P3-11 | ArgoCD 适配 | 分别记录同步与健康状态，不能只看触发结果 |
-| P3-12 | GitOps 封装 | 记录变更提交与目标 revision，核对自动同步与审批顺序 |
-| P3-13 | GOS Agent 适配 | 模拟任务接收、执行与断连后的状态核对 |
-| P3-14 | 状态转换 | 保留原始状态，未知结果不当成功 |
-| P3-15 | 日志与进度 | 跟踪节点与内部步骤，日志脱敏并可续读 |
-| P3-16 | 支持能力声明 | 查询、取消、恢复等按实现声明，不支持时明确拒绝 |
-| P3-17 | 内置审批 | 批准、拒绝、撤销可审计 |
-| P3-18 | 通知 | 按事件幂等投递并记录结果 |
-| P3-19 | HTTP 请求（候选） | 先评审授权、目标限制、超时及脱敏 |
-| P3-20 | 自定义脚本（候选） | 先评审隔离、最小权限、资源与执行限制 |
-| P3-21 | 能力调试 | 隔离测试契约、异常和实现替换，不调用真实发布环境 |
-| P3-22 | 能力中心界面 | 可查看契约、适配器支持范围和绑定；受权限限制 |
+| [P3-01](https://github.com/opsre/gos/issues/54) | 能力领域模型 | 区分能力、实现、执行器实例和内部步骤 |
+| [P3-02](https://github.com/opsre/gos/issues/55) | 注册与分类 | 能按标识查询启用的能力及用途 |
+| [P3-03](https://github.com/opsre/gos/issues/56) | 版本管理 | 既有运行引用固定版本，停用不改历史 |
+| [P3-04](https://github.com/opsre/gos/issues/57) | 输入输出 Schema | 同一份定义可用于表单、API 与参数校验 |
+| [P3-05](https://github.com/opsre/gos/issues/58) | 校验与参数映射 | 标准 Key、原生参数及制品引用可映射，冲突明确报错 |
+| [P3-06](https://github.com/opsre/gos/issues/59) | 能力绑定 | 同能力可切换满足契约的实现，已运行实例不变 |
+| [P3-07](https://github.com/opsre/gos/issues/60) | 权限与隔离 | 按应用、环境、实例与凭据引用授权 |
+| [P3-08](https://github.com/opsre/gos/issues/61) | 统一 Executor 接口 | 明确提交、查询、终态和外部引用的语义 |
+| [P3-09](https://github.com/opsre/gos/issues/62) | 执行器注册与发现 | 重复标识、实例不可用和未知类型有明确错误 |
+| [P3-10](https://github.com/opsre/gos/issues/63) | Jenkins 适配 | 复用原生 Job，追踪队列到构建；内部 Stage 不当作独立可调度节点 |
+| [P3-11](https://github.com/opsre/gos/issues/64) | ArgoCD 适配 | 分别记录同步与健康状态，不能只看触发结果 |
+| [P3-12](https://github.com/opsre/gos/issues/65) | GitOps 封装 | 记录变更提交与目标 revision，核对自动同步与审批顺序 |
+| [P3-13](https://github.com/opsre/gos/issues/66) | GOS Agent 适配 | 模拟任务接收、执行与断连后的状态核对 |
+| [P3-14](https://github.com/opsre/gos/issues/67) | 状态转换 | 保留原始状态，未知结果不当成功 |
+| [P3-15](https://github.com/opsre/gos/issues/68) | 日志与进度 | 跟踪节点与内部步骤，日志脱敏并可续读 |
+| [P3-16](https://github.com/opsre/gos/issues/69) | 支持能力声明 | 查询、取消、恢复等按实现声明，不支持时明确拒绝 |
+| [P3-17](https://github.com/opsre/gos/issues/70) | 内置审批 | 批准、拒绝、撤销可审计 |
+| [P3-18](https://github.com/opsre/gos/issues/71) | 通知 | 按事件幂等投递并记录结果 |
+| [P3-19](https://github.com/opsre/gos/issues/72) | HTTP 请求（候选） | 先评审授权、目标限制、超时及脱敏 |
+| [P3-20](https://github.com/opsre/gos/issues/73) | 自定义脚本（候选） | 先评审隔离、最小权限、资源与执行限制 |
+| [P3-21](https://github.com/opsre/gos/issues/74) | 能力调试 | 隔离测试契约、异常和实现替换，不调用真实发布环境 |
+| [P3-22](https://github.com/opsre/gos/issues/75) | 能力中心界面 | 可查看契约、适配器支持范围和绑定；受权限限制 |
 
 ## [P4 · 通用调度引擎](https://github.com/opsre/gos/milestone/5)
 
