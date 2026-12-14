@@ -97,4 +97,4 @@ Implement the reviewed Grafana rendering's data contract through GET /metrics. G
 
 - [Prometheus Go client](https://pkg.go.dev/github.com/prometheus/client_golang/prometheus)
 - [Instrumentation guidance](https://prometheus.io/docs/practices/instrumentation/)
-- [GOS README](../README.md)
+- [GOS README](../../../README.md)

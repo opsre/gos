@@ -16,7 +16,7 @@ tags: [feature, onboarding, configuration, pipeline, release]
 
 范围是“接入已有管线并完成首单发布”，不是从代码仓库生成管线，不要求填写应用访问地址，也不新增用户必须先维护的“发布方案”对象。仓库地址仅在用户选择了依赖该数据的参数来源时才成为条件必填项。
 
-首版核心接入流程已在本地实现，并通过隔离空业务库的浏览器验收：首个应用就地补字段、绑定与模板、保存首单不执行，以及第二个应用复用公共配置但创建独立绑定/模板。代码基线 HEAD 为 `d87e1d49`。工程根目录为 `/Users/lingyunxieqing/Desktop/gos`，下文工程路径均相对该根目录。本次未提交、推送或部署。
+首版核心接入流程已在本地实现，并通过隔离空业务库的浏览器验收：首个应用就地补字段、绑定与模板、保存首单不执行，以及第二个应用复用公共配置但创建独立绑定/模板。代码基线 HEAD 为 `d87e1d49`。下文工程路径均相对该根目录。本次未提交、推送或部署。
 
 首版实现合并了若干原定组件/校验文件：领域与仓储接口位于 `internal/domain/onboarding/entity.go`；配置检查、局部参数同步和编排位于 `onboarding.go`，调用已有发布参数校验；前端步骤暂保留在 `ApplicationOnboardingView.vue`，没有改造原高级模板编辑器。使用说明及实测限制见 `docs/first-release-onboarding.md`。下方任务按功能及真实覆盖范围标记，未完成项不计为已交付。
 
@@ -280,12 +280,12 @@ tags: [feature, onboarding, configuration, pipeline, release]
 
 ## 8. Related Specifications / Further Reading
 
-- [当前初始化说明](/Users/lingyunxieqing/Desktop/gos/README.md:563)
-- [当前 quick-start 路由](/Users/lingyunxieqing/Desktop/gos/frontend/src/router/index.ts:295)
-- [内置标准字段初始化](/Users/lingyunxieqing/Desktop/gos/internal/infrastructure/persistence/sqlrepo/platform_param_repository.go:149)
-- [应用创建的现有校验](/Users/lingyunxieqing/Desktop/gos/internal/application/usecase/create.go:31)
-- [执行器参数映射约束](/Users/lingyunxieqing/Desktop/gos/internal/application/usecase/executor_param_def.go:229)
-- [模板创建和应用级审批边界](/Users/lingyunxieqing/Desktop/gos/internal/application/usecase/release_template.go:190)
-- [运行时 CI 来源规则](/Users/lingyunxieqing/Desktop/gos/internal/application/usecase/jenkins_upstream_params.go:16)
-- [现有发布预检](/Users/lingyunxieqing/Desktop/gos/internal/application/usecase/release_order_precheck.go:68)
-- [现有首单页面上下文](/Users/lingyunxieqing/Desktop/gos/frontend/src/views/release/ReleaseOrderCreateView.vue:448)
+- [应用接入说明](../../first-release-onboarding.md)
+- [当前 quick-start 路由](../../../frontend/src/router/index.ts)
+- [内置标准字段初始化](../../../internal/infrastructure/persistence/sqlrepo/platform_param_repository.go)
+- [应用创建的现有校验](../../../internal/application/usecase/create.go)
+- [执行器参数映射约束](../../../internal/application/usecase/executor_param_def.go)
+- [模板创建和应用级审批边界](../../../internal/application/usecase/release_template.go)
+- [运行时 CI 来源规则](../../../internal/application/usecase/jenkins_upstream_params.go)
+- [现有发布预检](../../../internal/application/usecase/release_order_precheck.go)
+- [现有首单页面上下文](../../../frontend/src/views/release/ReleaseOrderCreateView.vue)

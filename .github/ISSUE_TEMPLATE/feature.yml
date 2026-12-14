@@ -1,0 +1,28 @@
+name: 功能需求
+description: 提出新能力或用户场景
+title: "[feat] "
+body:
+  - type: markdown
+    attributes:
+      value: "请勿提交生产凭据、内部地址、数据库或未脱敏日志。v2 任务请用 [P阶段-序号] 替换标题前缀。"
+  - type: textarea
+    id: field1
+    attributes:
+      label: 用户场景
+      description: 谁遇到什么问题？目前如何处理？
+    validations:
+      required: true
+  - type: textarea
+    id: field2
+    attributes:
+      label: 期望行为与边界
+      description: 描述用户流程、权限以及本次不做的事项。
+    validations:
+      required: true
+  - type: textarea
+    id: field3
+    attributes:
+      label: 验收条件
+      description: 列出可验证的成功和失败结果。
+    validations:
+      required: true

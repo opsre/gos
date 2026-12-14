@@ -60,7 +60,7 @@ Promote the light frosted-glass list treatment from the application workbench to
 ## 5. Files
 
 - **FILE-001**: `frontend/src/style.css` — define and apply the reusable table visual system.
-- **FILE-002**: `plan/refactor-global-glass-table-1.md` — record scope, validation, and completion state.
+- **FILE-002**: `docs/archive/plan/refactor-global-glass-table-1.md` — record scope, validation, and completion state.
 
 ## 6. Testing
 
@@ -78,6 +78,6 @@ Promote the light frosted-glass list treatment from the application workbench to
 
 ## 8. Related Specifications / Further Reading
 
-[Global frontend styles](../frontend/src/style.css)
-[Application list reference](../frontend/src/views/application/ApplicationListView.vue)
-[Release order table](../frontend/src/views/release/ReleaseOrderListView.vue)
+[Global frontend styles](../../../frontend/src/style.css)
+[Application list reference](../../../frontend/src/views/application/ApplicationListView.vue)
+[Release order table](../../../frontend/src/views/release/ReleaseOrderListView.vue)

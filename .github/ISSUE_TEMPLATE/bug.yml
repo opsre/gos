@@ -1,0 +1,28 @@
+name: 缺陷报告
+description: 提供可脱敏复现的异常
+title: "[fix] "
+body:
+  - type: markdown
+    attributes:
+      value: "请勿提交生产凭据、内部地址、数据库或未脱敏日志。v2 任务请用 [P阶段-序号] 替换标题前缀。"
+  - type: textarea
+    id: field1
+    attributes:
+      label: 版本与环境
+      description: 提交或版本号、部署模式、数据库、操作系统。
+    validations:
+      required: true
+  - type: textarea
+    id: field2
+    attributes:
+      label: 最小复现步骤
+      description: 仅提供脱敏样例，不要粘贴整份生产日志。
+    validations:
+      required: true
+  - type: textarea
+    id: field3
+    attributes:
+      label: 期望与实际结果
+      description: 分别说明预期、实测、复现概率与影响范围。
+    validations:
+      required: true

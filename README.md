@@ -1,22 +1,16 @@
-
-
 # GOS Release · 发布治理平台
 
 **一张发布单，串起交付全链路。**
 
-源码最新版本：[v1.3.7](https://github.com/opsre/gos/releases/tag/v1.3.7) · [版本说明](docs/releases/v1.3.7.md)。
+本分支以 [v1.3.7](https://github.com/opsre/gos/releases/tag/v1.3.7) 为基线 · [版本说明](docs/releases/v1.3.7.md) · [v2 开发计划](docs/cicd/README.md)。
 
 GOS 不替代 Jenkins、ArgoCD 或 Agent，而是它们上层的发布治理层：把散落在各系统里的发布执行，收口成可审批、可追踪、可审计的发布单。
 
 ![Go 1.25+](https://img.shields.io/badge/Go-1.25+-00ADD8?logo=go&logoColor=white)![Vue 3](https://img.shields.io/badge/Vue-3-42B883?logo=vue.js&logoColor=white)![TypeScript](https://img.shields.io/badge/TypeScript-3178C6?logo=typescript&logoColor=white)![MySQL / SQLite](https://img.shields.io/badge/MySQL%20%2F%20SQLite-supported-4479A1)![Docker](https://img.shields.io/badge/Docker-ready-2496ED?logo=docker&logoColor=white)![Docker Pulls](https://img.shields.io/docker/pulls/yl10115658529/gos-release?logo=docker&label=Docker%20Pulls&color=2496ED&cacheSeconds=300)![Jenkins](https://img.shields.io/badge/Jenkins-sync-D24939?logo=jenkins&logoColor=white)![ArgoCD](https://img.shields.io/badge/ArgoCD-GitOps-EF7B4D?logo=argo&logoColor=white)![GOS Agent](https://img.shields.io/badge/GOS%20Agent-active-111827)![License MIT](https://img.shields.io/badge/License-MIT-3DA639)
 
-### 🌐 在线体验
+### 本地体验
 
-**[点击进入在线体验](http://36.151.150.63:5174/login?username=admin&password=admin123)**（打开即自动登录）
-
-体验环境数据会定期清理，请勿录入生产凭据或敏感信息。
-
-
+使用下方 SQLite 示例启动独立实例，在[登录页](http://127.0.0.1:5174/login)手动登录。不要在链接中附带账号、密码或令牌。体验环境不要录入生产凭据。
 
 ![GOS Release 发布单工作台](images/release-order-dashboard.png)
 
@@ -58,18 +52,16 @@ docker pull yl10115658529/gos-release:v1.3.5
 
 ### 2. 启动（MySQL）
 
+以下两条 `docker run` 命令使用 Bash，二选一。先通过安全方式向当前终端注入 `GOS_AUTH_ADMIN_PASSWORD` 和独立的 `GOS_SECURITY_ENCRYPTION_KEY`，MySQL 另需 `GOS_MYSQL_DSN`。不使用线上凭据试跑；复用数据卷时保持原密钥。
+
 ```bash
 docker run -d --name gos-release \
-  -p 5174:5174 -p 8081:8081 \
+  -p 127.0.0.1:5174:5174 \
   -e GOS_DB_DRIVER=mysql \
-  -e GOS_MYSQL_DSN='gos:password@tcp(192.168.1.10:3306)/gos_release?charset=utf8mb4&parseTime=true&loc=Local' \
+  -e GOS_MYSQL_DSN \
   -e GOS_AUTH_ADMIN_USERNAME=admin \
-  -e GOS_AUTH_ADMIN_PASSWORD='your-admin-password' \
-  -e GOS_SECURITY_ENCRYPTION_KEY='replace-with-a-strong-key' \
-  -e GOS_JENKINS_ENABLED=true \
-  -e GOS_JENKINS_BASE_URL='http://jenkins.example.com/' \
-  -e GOS_JENKINS_USERNAME=admin \
-  -e GOS_JENKINS_API_TOKEN='your-token' \
+  -e GOS_AUTH_ADMIN_PASSWORD \
+  -e GOS_SECURITY_ENCRYPTION_KEY \
   yl10115658529/gos-release:v1.3.5
 ```
 
@@ -81,12 +73,12 @@ docker run -d --name gos-release \
 
 ```bash
 docker run -d --name gos-release \
-  -p 5174:5174 \
+  -p 127.0.0.1:5174:5174 \
   -v gos_release_data:/app/data \
   -e GOS_DB_DRIVER=sqlite \
   -e GOS_SQLITE_PATH=/app/data/demo.db \
-  -e GOS_AUTH_ADMIN_PASSWORD='admin123' \
-  -e GOS_SECURITY_ENCRYPTION_KEY='gos-release-local-key' \
+  -e GOS_AUTH_ADMIN_PASSWORD \
+  -e GOS_SECURITY_ENCRYPTION_KEY \
   yl10115658529/gos-release:v1.3.5
 ```
 
@@ -120,14 +112,16 @@ docker compose up -d --build
 
 ## 源码开发
 
-环境要求：Go `1.25+`、Node.js `20+`、MySQL `8+` 或 SQLite。
+环境要求：Go `1.25+`、Node.js `^20.19.0 || >=22.12.0`、MySQL `8+` 或 SQLite。按[配置说明](configs/README.md)先创建并填写本地私有配置，然后分别在两个终端启动。
 
 ```bash
-go run ./cmd/server -config configs/config.local.json
+go run ./cmd/server -config configs/config.local.private.json
+```
 
+```bash
 cd frontend
-npm install
-VITE_API_BASE_URL=http://127.0.0.1:8081 npm run dev
+npm ci
+npm run dev
 ```
 
 ## 技术栈
@@ -161,13 +155,13 @@ flowchart LR
 
 - [v2.0.0 CI/CD 重构：开发计划、任务与验收](docs/cicd/README.md)（开发中，非当前版本使用说明）
 - [用户操作手册](docs/USER_GUIDE.md)：从零跑通一条 Jenkins 发布链路
-- [Docker 部署说明](docss/部署/Docker部署说明.md)
-- [P0 到 P1 初始化指南](docss/使用手册/GOS从0到1初始化使用指南.md)
+- [配置与部署说明](configs/README.md)
+- [贡献指南](CONTRIBUTING.md) · [工程开发规范](docs/development/README.md)
 - [应用接入向导](docs/first-release-onboarding.md)
 - [MCP 客户端接入与发布操作](docs/mcp-release-guide.md)
 - [Swagger / OpenAPI](docs/swagger.yaml)
 - [Prometheus 指标接口与 Grafana 查询](docs/metrics.md)：项目 / 应用 / 环境定位、发布治理和业务指标接入
-- 需求与设计文档：`docss/后端/`、`docss/前端/`、`docss/样式规范/`
+- [全部文档与历史归档](docs/README.md)
 
 ## 💬 联系
 

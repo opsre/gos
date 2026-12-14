@@ -73,7 +73,7 @@ Add a persistent card/list presentation switch to the application workbench with
 ## 5. Files
 
 - **FILE-001**: `frontend/src/views/application/ApplicationListView.vue` — add state, switch controls, list markup, and responsive styles.
-- **FILE-002**: `plan/feature-application-view-switch-1.md` — record implementation scope and verification status.
+- **FILE-002**: `docs/archive/plan/feature-application-view-switch-1.md` — record implementation scope and verification status.
 
 ## 6. Testing
 
@@ -93,5 +93,5 @@ Add a persistent card/list presentation switch to the application workbench with
 
 ## 8. Related Specifications / Further Reading
 
-[Application workbench source](../frontend/src/views/application/ApplicationListView.vue)
-[Frontend package configuration](../frontend/package.json)
+[Application workbench source](../../../frontend/src/views/application/ApplicationListView.vue)
+[Frontend package configuration](../../../frontend/package.json)

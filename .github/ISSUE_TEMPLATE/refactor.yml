@@ -1,0 +1,28 @@
+name: 重构任务
+description: 明确现状、迁移和回退边界
+title: "[refactor] "
+body:
+  - type: markdown
+    attributes:
+      value: "请勿提交生产凭据、内部地址、数据库或未脱敏日志。v2 任务请用 [P阶段-序号] 替换标题前缀。"
+  - type: textarea
+    id: field1
+    attributes:
+      label: 背景与目标
+      description: 附现状证据、前置 Issue、里程碑与范围。
+    validations:
+      required: true
+  - type: textarea
+    id: field2
+    attributes:
+      label: 设计、数据与接口
+      description: 描述兼容策略、权限、迁移、回退和待确认事项。
+    validations:
+      required: true
+  - type: textarea
+    id: field3
+    attributes:
+      label: 验收与风险
+      description: 列出测试、交付物、未覆盖风险与负责人确认点。
+    validations:
+      required: true

@@ -2,7 +2,7 @@
 
 ## Visual truth
 
-- Source visual truth path: `/var/folders/q9/0ld1by9n6x5cp7p8szmgnpg00000gn/T/codex-clipboard-8fa5909f-a544-466e-b0c5-d2482d4326cf.png`
+- Historical reference: local clipboard screenshot, not retained in the repository.
 - Source pixels: 1663 × 925.
 - Implementation URL: `http://127.0.0.1:5175/releases/qa-order-133`
 - Implementation screenshot path: captured inline from the Codex in-app Browser; this browser surface does not expose a filesystem screenshot path.

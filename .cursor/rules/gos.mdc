@@ -1,0 +1,6 @@
+---
+description: GOS 仓库开发与安全约束
+alwaysApply: true
+---
+
+先阅读根目录 AGENTS.md 和改动目录的补充 AGENTS.md。按 CONTRIBUTING.md 验证。v2 重构目标分支是 codex/gos-v2，不主动改动 main，不连接生产服务。

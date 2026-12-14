@@ -2,7 +2,8 @@ import { defineConfig } from 'vite'
 import vue from '@vitejs/plugin-vue'
 import * as vueCompiler from 'vue/compiler-sfc'
 
-const disableHMR = process.env.VITE_DISABLE_HMR === '1'
+// npm 在各平台提供同一生命周期名称，避免依赖 POSIX 行内环境变量赋值。
+const disableHMR = process.env.VITE_DISABLE_HMR === '1' || process.env.npm_lifecycle_event === 'dev'
 
 // https://vite.dev/config/
 export default defineConfig({

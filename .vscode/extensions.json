@@ -1,5 +1,8 @@
 {
-    "recommendations": [
-        "openai.chatgpt"
-    ]
+  "recommendations": [
+    "golang.go",
+    "Vue.volar",
+    "EditorConfig.EditorConfig",
+    "openai.chatgpt"
+  ]
 }

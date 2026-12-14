@@ -4,9 +4,14 @@
   "version": "1.3.7",
   "license": "MIT",
   "type": "module",
+  "engines": {
+    "node": "^20.19.0 || >=22.12.0"
+  },
   "scripts": {
-    "dev": "VITE_DISABLE_HMR=1 vite --host 0.0.0.0 --port 5174 --strictPort --force",
-    "dev:hot": "vite --host 0.0.0.0 --port 5174 --strictPort --force",
+    "dev": "vite --force",
+    "dev:hot": "vite --force",
+    "test": "node --test",
+    "typecheck": "vue-tsc --noEmit -p tsconfig.app.json",
     "postinstall": "node scripts/patch-plugin-vue.mjs",
     "build": "vite build",
     "preview": "vite preview"
