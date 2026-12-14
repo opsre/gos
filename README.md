@@ -159,7 +159,7 @@ flowchart LR
 
 ## 文档索引
 
-- [CI/CD 重构路线图与验收清单](docs/cicd/roadmap.md)（设计中，非当前版本使用说明）
+- [v2.0.0 CI/CD 重构：开发计划、任务与验收](docs/cicd/README.md)（开发中，非当前版本使用说明）
 - [用户操作手册](docs/USER_GUIDE.md)：从零跑通一条 Jenkins 发布链路
 - [Docker 部署说明](docss/部署/Docker部署说明.md)
 - [P0 到 P1 初始化指南](docss/使用手册/GOS从0到1初始化使用指南.md)
