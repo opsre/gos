@@ -50,6 +50,7 @@ type Attempt struct {
 	StartedAt   int64
 	TimedOutAt  int64
 	Lease       Lease
+	Reviews     []ReviewRecord
 }
 
 func (n *Progress) Current() *Attempt {
