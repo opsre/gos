@@ -4,7 +4,7 @@
 
 **一张发布单，串起交付全链路。**
 
-源码最新版本：[v1.3.7](https://github.com/opsre/gos/releases/tag/v1.3.7) · [版本说明](docs/releases/v1.3.7.md)。
+源码最新版本：[v1.3.7-hotfix2](https://github.com/opsre/gos/releases/tag/v1.3.7-hotfix2) · [版本说明](docs/releases/v1.3.7-hotfix2.md)。
 
 GOS 不替代 Jenkins、ArgoCD 或 Agent，而是它们上层的发布治理层：把散落在各系统里的发布执行，收口成可审批、可追踪、可审计的发布单。
 

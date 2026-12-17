@@ -16,7 +16,7 @@ import type { FormInstance } from 'ant-design-vue'
 import type { Rule } from 'ant-design-vue/es/form'
 import { computed, onMounted, reactive, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
-import { getApplicationApprovalFlowBinding, getApplicationByID, listApplications } from '../../api/application'
+import { getApplicationApprovalFlowBinding, getApplicationByID, listAllApplications } from '../../api/application'
 import { getExecutorParamDefByID, listApplicationExecutorParamDefs } from '../../api/pipeline'
 import { batchCreateReleaseOrders, createReleaseOrder, buildReleaseOrder, getReleaseOrderByID, getReleaseTemplateByID, listAllReleaseTemplates, listApprovalFlows, listReleaseOrderParams, updateReleaseOrder, syncTemplateExecutorParamDefs } from '../../api/release'
 import { getReleaseSettings } from '../../api/system'
@@ -463,7 +463,7 @@ function applyRouteQuery() {
 async function loadApplicationOptions() {
   loadingApplications.value = true
   try {
-    const response = await listApplications({ page: 1, page_size: 200 })
+    const response = await listAllApplications({ page: 1, page_size: 200 })
     applicationRecords.value = response.data
     allApplicationOptions.value = response.data.map((item) => ({
       label: `${item.name} (${item.key})`,
@@ -605,10 +605,14 @@ function resetSelectionIfUnauthorized() {
     syncSelectedEnvCode()
     return
   }
-  const hasCurrentApplication = applicationOptions.value.some((item) => item.value === formState.application_id)
+  const currentApplicationID = formState.application_id.trim()
+  const hasCurrentApplication = applicationOptions.value.some((item) => item.value === currentApplicationID)
   if (hasCurrentApplication) {
     syncSelectedEnvCode()
     return
+  }
+  if (currentApplicationID) {
+    message.warning('当前账号对该应用没有发布权限，请联系管理员授权')
   }
   formState.application_id = ''
   formState.env_code = ''

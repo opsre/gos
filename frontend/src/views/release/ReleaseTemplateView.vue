@@ -13,7 +13,7 @@ import { message } from 'ant-design-vue'
 import type { FormInstance, TableColumnsType } from 'ant-design-vue'
 import { computed, onBeforeUnmount, onMounted, reactive, ref, watch } from 'vue'
 import { useRoute } from 'vue-router'
-import { listApplications } from '../../api/application'
+import { listAllApplications } from '../../api/application'
 import { listAllAgentTasks } from '../../api/agent'
 import { checkGitOpsScanPath, listGitOpsFieldCandidates, listGitOpsValuesCandidates } from '../../api/gitops'
 import { listNotificationHooks } from '../../api/notification'
@@ -1685,7 +1685,7 @@ async function loadGitOpsValuesCandidates(applicationID: string, silent = false,
 
 async function loadApplications() {
   try {
-    const response = await listApplications({ page: 1, page_size: 200 })
+    const response = await listAllApplications({ page: 1, page_size: 200 })
     applicationRecords.value = response.data
     applicationOptions.value = response.data.map((item) => ({
       label: `${item.name} (${item.key})`,

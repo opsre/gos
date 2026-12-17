@@ -29,7 +29,7 @@ import { CanvasRenderer } from "echarts/renderers";
 import { computed, onBeforeUnmount, onMounted, reactive, ref } from "vue";
 import { useRoute, useRouter } from "vue-router";
 import ReleaseReplayModal from "../../components/release/ReleaseReplayModal.vue";
-import { listApplications } from "../../api/application";
+import { listAllApplications } from "../../api/application";
 import { getReleaseSettings } from "../../api/system";
 import {
   batchDeleteReleaseOrders,
@@ -2051,7 +2051,7 @@ async function loadApplicationOptions() {
   }
   applicationsLoading.value = true;
   try {
-    const response = await listApplications({ page: 1, page_size: 100 });
+    const response = await listAllApplications({ page: 1, page_size: 100 });
     applicationOptions.value = response.data.map((item) => ({
       label: `${item.name} (${item.key})`,
       value: item.id,

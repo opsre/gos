@@ -13,6 +13,31 @@ export async function listApplications(params: ApplicationListParams): Promise<A
   return response.data
 }
 
+// 后端单页最多返回 100 条（resolvedPageSize 的 maxPageSize 上限），
+// 应用总数超过 100 时一次拉取会被静默截断，导致下拉里缺少排在后面的应用。
+const APPLICATION_PAGE_SIZE_MAX = 100
+
+export async function listAllApplications(params: ApplicationListParams = {}): Promise<ApplicationListResponse> {
+  const requested = Number(params.page_size) || APPLICATION_PAGE_SIZE_MAX
+  const pageSize = Math.min(Math.max(requested, 1), APPLICATION_PAGE_SIZE_MAX)
+  const first = await listApplications({ ...params, page: 1, page_size: pageSize })
+  const items = [...first.data]
+  const total = Number(first.total) || items.length
+  let page = 1
+  while (items.length < total) {
+    page += 1
+    const next = await listApplications({ ...params, page, page_size: pageSize })
+    if (next.data.length === 0) {
+      break
+    }
+    items.push(...next.data)
+    if (next.data.length < pageSize) {
+      break
+    }
+  }
+  return { ...first, data: items, page: 1, page_size: pageSize, total }
+}
+
 export async function getApplicationWorkbench(params: ApplicationListParams): Promise<ApplicationWorkbenchResponse> {
   const response = await http.get<ApplicationWorkbenchResponse>('/applications/workbench', { params })
   return response.data

@@ -15,7 +15,7 @@ import type { FormInstance, TableColumnsType } from 'ant-design-vue'
 import dayjs from 'dayjs'
 import { computed, onMounted, reactive, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
-import { listApplications } from '../../api/application'
+import { listAllApplications } from '../../api/application'
 import {
   checkReleaseAutomation,
   createReleaseAutomation,
@@ -270,7 +270,7 @@ function applyRouteQuery() {
 async function loadApplicationOptions() {
   loadingApplications.value = true
   try {
-    const response = await listApplications({ page: 1, page_size: 200 })
+    const response = await listAllApplications({ page: 1, page_size: 200 })
     applicationOptions.value = response.data.map((item) => ({
       label: `${item.name} (${item.key})`,
       value: item.id,
